@@ -23293,5 +23293,9 @@
   "9ba1b056388ef48d": "Unmerged",
   "2fb89775b6a1f467": "No commits yet",
   "5fe516ee23871e21": "Showing recent activity only. Select a branch to focus its history.",
-  "d679d9b6acfd2a65": "Branch activity"
+  "d679d9b6acfd2a65": "Branch activity",
+  "f70057a44180d938": "Show agent details",
+  "52b068891778b80c": [["model"], " (requested)"],
+  "138add5dfdec7044": "Show agent details",
+  "e52072f397cbc9b8": "Match commits to T3 threads on each machine to show the account and model. This setting stays on this device."
 }

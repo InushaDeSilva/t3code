@@ -96,6 +96,7 @@ export const BranchActivity = Schema.Struct({
           title: Schema.String,
           instance: Schema.String,
           model: Schema.String,
+          modelSource: Schema.Literals(["reported", "requested"]),
         }),
       ),
     }),

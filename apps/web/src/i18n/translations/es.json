@@ -23597,5 +23597,9 @@
   "9ba1b056388ef48d": "Sin fusionar",
   "2fb89775b6a1f467": "Aún no hay commits",
   "5fe516ee23871e21": "Solo se muestra la actividad reciente. Selecciona una rama para ver su historial.",
-  "d679d9b6acfd2a65": "Actividad de ramas"
+  "d679d9b6acfd2a65": "Actividad de ramas",
+  "f70057a44180d938": "Mostrar detalles del agente",
+  "52b068891778b80c": [["model"], " (solicitado)"],
+  "138add5dfdec7044": "Mostrar detalles del agente",
+  "e52072f397cbc9b8": "Vincula commits con hilos de T3 en cada equipo para mostrar la cuenta y el modelo. Este ajuste se guarda solo en este dispositivo."
 }

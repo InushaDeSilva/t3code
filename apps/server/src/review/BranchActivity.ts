@@ -23,7 +23,9 @@ const readAgents = Effect.fn("BranchActivity.readAgents")(function* (
       ORDER BY updated_at DESC LIMIT 128
     )
     SELECT t.thread_id AS threadId, t.title, r.provider_instance_id AS instance,
-      coalesce(json_extract(pt.payload_json, '$.model'), json_extract(r.payload_json, '$.modelSelection.model')) AS model,
+      coalesce(nullif(trim(json_extract(pt.payload_json, '$.model')), ''), json_extract(r.payload_json, '$.modelSelection.model')) AS model,
+      CASE WHEN nullif(trim(json_extract(pt.payload_json, '$.model')), '') IS NULL
+        THEN 'requested' ELSE 'reported' END AS modelSource,
       substr(json_extract(i.payload_json, '$.input'), 1, 4096) AS command,
       substr(json_extract(i.payload_json, '$.output'), 1, 4096) AS output
     FROM recent t
@@ -56,7 +58,7 @@ const readAgents = Effect.fn("BranchActivity.readAgents")(function* (
       );
       if (matches.length !== 1) continue;
       const sha = matches[0]!.sha;
-      const { threadId, title, instance, model } = row;
+      const { threadId, title, instance, model, modelSource } = row;
       const previous = agents.get(sha);
       agents.set(
         sha,
@@ -64,7 +66,13 @@ const readAgents = Effect.fn("BranchActivity.readAgents")(function* (
           (previous?.threadId === threadId &&
             previous.instance === instance &&
             previous.model === model)
-          ? { threadId, title, instance, model }
+          ? {
+              threadId,
+              title,
+              instance,
+              model,
+              modelSource: previous?.modelSource === "reported" ? "reported" : modelSource,
+            }
           : null,
       );
     }

@@ -25286,5 +25286,9 @@
   "9ba1b056388ef48d": "Niescalone",
   "2fb89775b6a1f467": "Brak commitów",
   "5fe516ee23871e21": "Widać tylko ostatnią aktywność. Wybierz gałąź, aby zobaczyć jej historię.",
-  "d679d9b6acfd2a65": "Aktywność gałęzi"
+  "d679d9b6acfd2a65": "Aktywność gałęzi",
+  "f70057a44180d938": "Pokaż szczegóły agenta",
+  "52b068891778b80c": [["model"], " (żądany)"],
+  "138add5dfdec7044": "Pokaż szczegóły agenta",
+  "e52072f397cbc9b8": "Powiąż commity z wątkami T3 na każdym komputerze, aby wyświetlić konto i model. Ustawienie jest zapisywane tylko na tym urządzeniu."
 }

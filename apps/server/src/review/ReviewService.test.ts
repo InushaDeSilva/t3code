@@ -194,7 +194,16 @@ describe("ReviewService", () => {
             title: "Thread",
             instance: "codex-second",
             model: "executed",
+            modelSource: "reported",
           });
+          yield* sql`UPDATE orchestration_v2_projection_provider_turns SET payload_json = '{}' WHERE provider_turn_id = 'turn'`;
+          const fallback = yield* service.branchActivity({
+            cwd: workspaceRoot,
+            projectId: ProjectId.make("project-0"),
+          });
+          const agent = fallback.commits.find((c) => c.sha === agentCommit.sha)?.agent;
+          assert.strictEqual(agent?.model, "requested");
+          assert.strictEqual(agent?.modelSource, "requested");
           assert.strictEqual(result.commits[0]?.agent, null);
           assert.strictEqual(result.base, "refs/remotes/origin/trunk");
           assert.strictEqual(result.refs.length, 3);
@@ -207,6 +216,7 @@ describe("ReviewService", () => {
             cwd: workspaceRoot,
             focus: "refs/heads/agent",
           });
+          assert.strictEqual(branch.commits[0]?.agent, null);
           assert.deepStrictEqual(
             branch.commits.map((c) => c.subject),
             ["work", "base"],

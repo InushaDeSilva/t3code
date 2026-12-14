@@ -23668,5 +23668,9 @@
   "9ba1b056388ef48d": "Nicht zusammengeführt",
   "2fb89775b6a1f467": "Noch keine Commits",
   "5fe516ee23871e21": "Nur die letzten Aktivitäten werden angezeigt. Wähle einen Branch für seinen Verlauf aus.",
-  "d679d9b6acfd2a65": "Branch-Aktivität"
+  "d679d9b6acfd2a65": "Branch-Aktivität",
+  "f70057a44180d938": "Agentendetails anzeigen",
+  "52b068891778b80c": [["model"], " (angefordert)"],
+  "138add5dfdec7044": "Agentendetails anzeigen",
+  "e52072f397cbc9b8": "Commits mit T3-Threads auf jedem Rechner abgleichen, um Konto und Modell anzuzeigen. Diese Einstellung gilt nur auf diesem Gerät."
 }

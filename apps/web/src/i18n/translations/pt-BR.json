@@ -23606,5 +23606,9 @@
   "9ba1b056388ef48d": "Não mescladas",
   "2fb89775b6a1f467": "Ainda não há commits",
   "5fe516ee23871e21": "Apenas a atividade recente é exibida. Selecione uma branch para ver o histórico dela.",
-  "d679d9b6acfd2a65": "Atividade das branches"
+  "d679d9b6acfd2a65": "Atividade das branches",
+  "f70057a44180d938": "Mostrar detalhes do agente",
+  "52b068891778b80c": [["model"], " (solicitado)"],
+  "138add5dfdec7044": "Mostrar detalhes do agente",
+  "e52072f397cbc9b8": "Associe commits a conversas do T3 em cada máquina para mostrar a conta e o modelo. Esta configuração fica apenas neste dispositivo."
 }

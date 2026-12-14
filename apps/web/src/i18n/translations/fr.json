@@ -23705,5 +23705,9 @@
   "9ba1b056388ef48d": "Non fusionnées",
   "2fb89775b6a1f467": "Aucun commit",
   "5fe516ee23871e21": "Seule l’activité récente est affichée. Sélectionnez une branche pour voir son historique.",
-  "d679d9b6acfd2a65": "Activité des branches"
+  "d679d9b6acfd2a65": "Activité des branches",
+  "f70057a44180d938": "Afficher les détails de l’agent",
+  "52b068891778b80c": [["model"], " (demandé)"],
+  "138add5dfdec7044": "Afficher les détails de l’agent",
+  "e52072f397cbc9b8": "Associer les commits aux fils T3 sur chaque machine pour afficher le compte et le modèle. Ce réglage reste sur cet appareil."
 }

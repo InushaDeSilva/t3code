@@ -23434,5 +23434,9 @@
   "9ba1b056388ef48d": "Ej sammanslagna",
   "2fb89775b6a1f467": "Inga commits ännu",
   "5fe516ee23871e21": "Endast den senaste aktiviteten visas. Välj en gren för att se dess historik.",
-  "d679d9b6acfd2a65": "Grenaktivitet"
+  "d679d9b6acfd2a65": "Grenaktivitet",
+  "f70057a44180d938": "Visa agentinformation",
+  "52b068891778b80c": [["model"], " (begärd)"],
+  "138add5dfdec7044": "Visa agentinformation",
+  "e52072f397cbc9b8": "Matcha incheckningar med T3-trådar på varje dator för att visa konto och modell. Inställningen sparas bara på den här enheten."
 }
