@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import * as Schema from "effect/Schema";
+import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { Switch } from "./ui/switch";
 import { useProjects, useQuietThreadShell } from "~/state/entities";
@@ -80,6 +81,7 @@ export default function BranchActivityDialog(
       }
     }
   }
+  const [open, setOpen] = useState(true);
   const [machineKey, setMachineKey] = useState<string | null>(null);
   const targetKey = (t: Target) => JSON.stringify([t.environmentId, t.cwd]);
   const active = targets.find((t) => targetKey(t) === machineKey) ?? targets[0];
@@ -89,9 +91,10 @@ export default function BranchActivityDialog(
   };
   return (
     <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) props.onClose();
+      open={open}
+      onOpenChange={setOpen}
+      onOpenChangeComplete={(visible) => {
+        if (!visible) props.onClose();
       }}
     >
       <DialogPopup className="h-[min(84dvh,49rem)] max-w-6xl overflow-hidden">
@@ -216,7 +219,7 @@ function Machine({
         type="button"
         aria-pressed={selected}
         onClick={select}
-        className="flex h-12 min-w-36 items-center gap-2.5 rounded-lg border border-transparent px-3 text-left hover:bg-foreground/5 aria-pressed:border-border aria-pressed:bg-card/90 aria-pressed:shadow-xs"
+        className="flex h-12 min-w-36 items-center gap-2.5 rounded-lg border border-transparent px-3 text-left motion-safe:transition-colors motion-safe:duration-150 hover:bg-foreground/5 aria-pressed:border-border aria-pressed:bg-card/90 aria-pressed:shadow-xs"
       >
         <span className="relative">
           <MonitorIcon className="size-4.5 text-muted-foreground" />
@@ -261,7 +264,7 @@ function Machine({
                 disabled={query.isPending}
                 onClick={query.refresh}
               >
-                <RefreshCwIcon />
+                <RefreshCwIcon className={cn(query.isPending && "motion-safe:animate-spin")} />
               </Button>
             )}
           </div>
@@ -291,12 +294,29 @@ function Machine({
   );
 }
 
-// Keep the same branch hues across themes. Mix in the foreground for contrast on glass.
-const colors = ["#3985dd", "#ab64d9", "#229d85", "#d78232", "#6877b2", "#719633"];
-const laneColor = (lane: number) =>
-  `color-mix(in srgb, ${colors[lane % colors.length]} 88%, var(--foreground))`;
+// Interleave cool and warm hues, then vary the tint on each pass through the palette.
+const colors = [
+  "#3985dd",
+  "#ab64d9",
+  "#229d85",
+  "#d78232",
+  "#6877b2",
+  "#719633",
+  "#ba6651",
+  "#328ba3",
+  "#9972ae",
+  "#479560",
+  "#b29434",
+  "#5981b2",
+  "#af735b",
+  "#448d83",
+];
+const tints = [88, 64, 98, 76];
+function laneColor(index: number) {
+  const tint = tints[Math.floor(index / colors.length) % tints.length];
+  return `color-mix(in srgb, ${colors[index % colors.length]} ${tint}%, var(--foreground))`;
+}
 const rowHeight = 56;
-const x = (lane: number) => lane * 23 + 18;
 const y = (i: number) => rowHeight * i + rowHeight / 2;
 
 function Repository({
@@ -325,8 +345,21 @@ function Repository({
   const gt = useGT();
   const config = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   const providers = new Map(Object.entries(config?.settings.providerInstances ?? {}));
-  const graph = commitGraph(data.commits);
-  const lanes = new Map(data.commits.map((c, i) => [c.sha, graph.nodes[i]!.lane]));
+  const graph = commitGraph(data.commits, data.refs);
+  const narrow = useMediaQuery("max-sm");
+  const spacing = narrow
+    ? Math.max(3, Math.min(18, Math.floor(150 / graph.width)))
+    : Math.max(7, Math.min(23, Math.floor(350 / graph.width)));
+  const x = (lane: number) => lane * spacing + 18;
+  const dense = spacing < 14;
+  const compact = narrow && dense;
+  const [highlight, setHighlight] = useState<number | null>(null);
+  const trace = (color: number) => ({
+    onPointerEnter: () => setHighlight(color),
+    onPointerLeave: () => setHighlight(null),
+    onFocus: () => setHighlight(color),
+    onBlur: () => setHighlight(null),
+  });
   const refsBySha = new Map<string, string[]>();
   for (const tip of data.refs) {
     const names = refsBySha.get(tip.sha) ?? [];
@@ -410,19 +443,20 @@ function Repository({
             {refs.map((tip) => {
               const remote = tip.ref.startsWith("refs/remotes/");
               const Icon = remote ? CloudIcon : GitBranchIcon;
-              const lane = lanes.get(tip.sha);
+              const color = graph.colors.get(tip.sha)!;
               const name = branchName(tip.ref);
               return (
                 <button
                   key={tip.ref}
+                  {...trace(color)}
                   type="button"
                   aria-pressed={selected === tip}
                   onClick={() => setFocus(selected === tip ? null : tip.ref)}
-                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm hover:bg-foreground/5 aria-pressed:bg-foreground/10"
+                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm motion-safe:transition-colors motion-safe:duration-150 hover:bg-foreground/5 aria-pressed:bg-foreground/10"
                 >
                   <Icon
                     className="size-4 shrink-0 text-muted-foreground"
-                    style={lane === undefined ? undefined : { color: laneColor(lane) }}
+                    style={{ color: laneColor(color) }}
                     aria-label={remote ? gt`Remote` : gt`Local`}
                   />
                   <SharedTooltipTrigger
@@ -464,10 +498,15 @@ function Repository({
               {data.base ? gt`Base · ${{ branch: branchName(data.base) }}` : gt`No default branch`}
             </span>
           </div>
-          <div className="min-h-0 flex-1 overflow-auto" key={selected?.ref ?? "all"}>
+          <div
+            className="min-h-0 flex-1 overflow-auto motion-safe:animate-step-in"
+            key={selected?.ref ?? "all"}
+          >
             <div
               className="relative w-full [--refs:0px] lg:[--refs:9.5rem]"
-              style={{ minWidth: `calc(var(--refs) + ${x(graph.width) + 275}px)` }}
+              style={{
+                minWidth: `calc(var(--refs) + ${x(graph.width) + (compact ? 180 : 275)}px)`,
+              }}
             >
               <svg
                 aria-hidden
@@ -478,19 +517,31 @@ function Repository({
                 {graph.edges.map((edge) => (
                   <path
                     key={edge.from + "-" + edge.target}
-                    stroke={laneColor(edge.target)}
-                    strokeWidth={2.25}
+                    className="motion-safe:transition-opacity motion-safe:duration-150"
+                    opacity={
+                      highlight === null ||
+                      highlight === edge.color ||
+                      highlight === graph.nodes[edge.from]!.color
+                        ? 1
+                        : 0.22
+                    }
+                    stroke={laneColor(edge.color)}
+                    strokeWidth={spacing < 6 ? 1 : dense ? 1.6 : 2.25}
                     fill="none"
                     d={`M${x(edge.lane)} ${y(edge.from)} C${x(edge.lane)} ${y(edge.from) + 15} ${x(edge.target)} ${y(edge.from) + 9} ${x(edge.target)} ${y(edge.from) + 24} V${y(edge.to)}`}
                   />
                 ))}
                 {graph.nodes.map((node, i) => (
-                  <g key={data.commits[i]!.sha}>
+                  <g
+                    key={data.commits[i]!.sha}
+                    className="motion-safe:transition-opacity motion-safe:duration-150"
+                    opacity={highlight === null || highlight === node.color ? 1 : 0.32}
+                  >
                     {refsBySha.has(data.commits[i]!.sha) && (
                       <path
                         className="hidden lg:block"
                         d={`M0 ${y(i)} H${x(node.lane)}`}
-                        stroke={laneColor(node.lane)}
+                        stroke={laneColor(node.color)}
                         opacity={0.6}
                         strokeWidth={1.5}
                       />
@@ -498,13 +549,18 @@ function Repository({
                     <circle
                       cx={x(node.lane)}
                       cy={y(i)}
-                      r={6.5}
-                      fill={laneColor(node.lane)}
+                      r={dense ? 4.75 : 6.5}
+                      fill={laneColor(node.color)}
                       className="stroke-background"
                       strokeWidth={2}
                     />
                     {node.parents.length > 1 && (
-                      <circle cx={x(node.lane)} cy={y(i)} r={2.5} className="fill-background" />
+                      <circle
+                        cx={x(node.lane)}
+                        cy={y(i)}
+                        r={dense ? 1.75 : 2.5}
+                        className="fill-background"
+                      />
                     )}
                   </g>
                 ))}
@@ -516,7 +572,7 @@ function Repository({
                     ? gt`${{ model: agent.model }} (requested)`
                     : agent?.model;
                 const names = refsBySha.get(commit.sha);
-                const color = laneColor(graph.nodes[i]!.lane);
+                const color = laneColor(graph.nodes[i]!.color);
                 const provider = agent ? providers.get(agent.instance) : undefined;
                 const badge = names && (
                   <SharedTooltipTrigger
@@ -539,7 +595,8 @@ function Repository({
                 return (
                   <div
                     key={commit.sha}
-                    className="flex items-center gap-3 border-b border-border/50 pr-4 text-sm hover:bg-foreground/[0.035]"
+                    {...trace(graph.nodes[i]!.color)}
+                    className="flex items-center gap-3 border-b border-border/50 pr-4 text-sm motion-safe:transition-colors motion-safe:duration-150 hover:bg-foreground/[0.035]"
                     style={{ height: rowHeight }}
                   >
                     <div
@@ -600,7 +657,12 @@ function Repository({
                         )}
                       </div>
                     </div>
-                    <div className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+                    <div
+                      className={cn(
+                        "shrink-0 text-right text-xs text-muted-foreground tabular-nums",
+                        compact && "sr-only",
+                      )}
+                    >
                       <code className="select-all text-foreground/75">
                         {commit.sha.slice(0, 8)}
                       </code>
