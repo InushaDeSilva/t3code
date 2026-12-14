@@ -23410,5 +23410,29 @@
         "stopped": "Slutade söka bland T3-verktyg"
       }
     ]
-  ]
+  ],
+  "cc802becd33a602c": "Åtkomst krävs",
+  "f4cd54f5ef8f28ec": [["count"], " ej sammanslagna"],
+  "cbce3ff663030231": [["count"], " med ändringar"],
+  "9f1c5b750393ec21": [["count"], " otillgängliga"],
+  "0096ad82b84123a7": "Förberedda",
+  "3b945f0472f0f102": "Ej förberedda",
+  "bb3ddcea45c6b907": "Ospårade",
+  "19f5400af7eb10ec": "Delvis",
+  "2c810fe24aa3cabc": "Hitta en gren",
+  "1aca617d7bf65114": "Fjärrgren",
+  "9d05421baf6e6d4b": "Lokal",
+  "017b025f6639d642": "Ingen uppströmsgren",
+  "f91c5e3a0496125a": "Ej sammanslagna",
+  "4e9df48fc457d476": "Inga matchande grenar",
+  "00a445627122014e": "Commithistorik",
+  "47eeccd768b2210e": ["Bas · ", ["branch"]],
+  "cda7cd447529be54": "Ingen standardgren",
+  "030d468de40dfd47": "Grenaktivitet",
+  "653e66f04085fcf4": "Fjärrgrenar visar den senaste hämtningen på varje dator. Squash-sammanslagningar och cherry-picks kan fortfarande visas som ej sammanslagna.",
+  "e9bd4d74318f713e": "Alla grenar",
+  "9ba1b056388ef48d": "Ej sammanslagna",
+  "2fb89775b6a1f467": "Inga commits ännu",
+  "5fe516ee23871e21": "Endast den senaste aktiviteten visas. Välj en gren för att se dess historik.",
+  "d679d9b6acfd2a65": "Grenaktivitet"
 }

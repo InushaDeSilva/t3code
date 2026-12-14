@@ -1,5 +1,11 @@
 import * as Schema from "effect/Schema";
-import { GitRefName, NonBlankString, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import {
+  GitRefName,
+  NonBlankString,
+  ProjectId,
+  ThreadId,
+  TrimmedNonEmptyString,
+} from "./baseSchemas.ts";
 import { GitCommandError } from "./git.ts";
 import { VcsError } from "./vcs.ts";
 
@@ -44,6 +50,59 @@ export const ReviewDiffPreviewInput = Schema.Struct({
   ),
 });
 export type ReviewDiffPreviewInput = typeof ReviewDiffPreviewInput.Type;
+
+export const BranchActivityInput = Schema.Struct({
+  cwd: NonBlankString,
+  projectId: Schema.optionalKey(ProjectId),
+  focus: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^refs\/(heads|remotes)\/.+$/))),
+});
+export type BranchActivityInput = typeof BranchActivityInput.Type;
+
+export const BranchActivity = Schema.Struct({
+  base: Schema.NullOr(Schema.String),
+  refs: Schema.Array(
+    Schema.Struct({
+      ref: Schema.String,
+      sha: Schema.String,
+      merged: Schema.NullOr(Schema.Boolean),
+      upstream: Schema.NullOr(Schema.String),
+    }),
+  ),
+  worktrees: Schema.Array(
+    Schema.Struct({
+      path: Schema.String,
+      ref: Schema.NullOr(Schema.String),
+      sha: Schema.String,
+      changes: Schema.NullOr(
+        Schema.Struct({
+          staged: Schema.Boolean,
+          unstaged: Schema.Boolean,
+          untracked: Schema.Boolean,
+          truncated: Schema.Boolean,
+        }),
+      ),
+    }),
+  ),
+  commits: Schema.Array(
+    Schema.Struct({
+      sha: Schema.String,
+      parents: Schema.Array(Schema.String),
+      subject: Schema.String,
+      author: Schema.String,
+      committedAt: Schema.String,
+      agent: Schema.NullOr(
+        Schema.Struct({
+          threadId: ThreadId,
+          title: Schema.String,
+          instance: Schema.String,
+          model: Schema.String,
+        }),
+      ),
+    }),
+  ),
+  truncated: Schema.Boolean,
+});
+export type BranchActivity = typeof BranchActivity.Type;
 
 export const ReviewBranchCommitsInput = Schema.Struct({
   cwd: NonBlankString,

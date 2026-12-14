@@ -23269,5 +23269,29 @@
         "stopped": "Stopped searching T3 tools"
       }
     ]
-  ]
+  ],
+  "cc802becd33a602c": "Access required",
+  "f4cd54f5ef8f28ec": [["count"], " unmerged"],
+  "cbce3ff663030231": [["count"], " dirty"],
+  "9f1c5b750393ec21": [["count"], " unavailable"],
+  "0096ad82b84123a7": "Staged",
+  "3b945f0472f0f102": "Unstaged",
+  "bb3ddcea45c6b907": "Untracked",
+  "19f5400af7eb10ec": "Partial",
+  "2c810fe24aa3cabc": "Find a branch",
+  "1aca617d7bf65114": "Remote",
+  "9d05421baf6e6d4b": "Local",
+  "017b025f6639d642": "No upstream",
+  "f91c5e3a0496125a": "Unmerged",
+  "4e9df48fc457d476": "No matching branches",
+  "00a445627122014e": "Commit history",
+  "47eeccd768b2210e": ["Base · ", ["branch"]],
+  "cda7cd447529be54": "No default branch",
+  "030d468de40dfd47": "Branch activity",
+  "653e66f04085fcf4": "Remote branches reflect the last fetch on each machine. Squash merges and cherry-picks can still appear unmerged.",
+  "e9bd4d74318f713e": "All branches",
+  "9ba1b056388ef48d": "Unmerged",
+  "2fb89775b6a1f467": "No commits yet",
+  "5fe516ee23871e21": "Showing recent activity only. Select a branch to focus its history.",
+  "d679d9b6acfd2a65": "Branch activity"
 }

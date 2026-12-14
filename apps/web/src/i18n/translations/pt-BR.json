@@ -23582,5 +23582,29 @@
         "stopped": "Parou de pesquisar ferramentas do T3"
       }
     ]
-  ]
+  ],
+  "cc802becd33a602c": "Acesso necessário",
+  "f4cd54f5ef8f28ec": [["count"], " sem mesclagem"],
+  "cbce3ff663030231": [["count"], " com alterações"],
+  "9f1c5b750393ec21": [["count"], " indisponíveis"],
+  "0096ad82b84123a7": "Preparados",
+  "3b945f0472f0f102": "Não preparados",
+  "bb3ddcea45c6b907": "Não rastreados",
+  "19f5400af7eb10ec": "Parcial",
+  "2c810fe24aa3cabc": "Buscar branch",
+  "1aca617d7bf65114": "Remota",
+  "9d05421baf6e6d4b": "Local",
+  "017b025f6639d642": "Sem upstream",
+  "f91c5e3a0496125a": "Não mescladas",
+  "4e9df48fc457d476": "Nenhuma branch encontrada",
+  "00a445627122014e": "Histórico de commits",
+  "47eeccd768b2210e": ["Base · ", ["branch"]],
+  "cda7cd447529be54": "Sem branch padrão",
+  "030d468de40dfd47": "Atividade das branches",
+  "653e66f04085fcf4": "As branches remotas refletem a última busca em cada máquina. Mesclagens com squash e cherry-picks ainda podem aparecer como não mesclados.",
+  "e9bd4d74318f713e": "Todas as branches",
+  "9ba1b056388ef48d": "Não mescladas",
+  "2fb89775b6a1f467": "Ainda não há commits",
+  "5fe516ee23871e21": "Apenas a atividade recente é exibida. Selecione uma branch para ver o histórico dela.",
+  "d679d9b6acfd2a65": "Atividade das branches"
 }

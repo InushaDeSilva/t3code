@@ -23644,5 +23644,29 @@
         "stopped": "Durchsuchen von T3-Tools abgebrochen"
       }
     ]
-  ]
+  ],
+  "cc802becd33a602c": "Zugriff erforderlich",
+  "f4cd54f5ef8f28ec": [["count"], " nicht zusammengeführt"],
+  "cbce3ff663030231": [["count"], " mit Änderungen"],
+  "9f1c5b750393ec21": [["count"], " nicht verfügbar"],
+  "0096ad82b84123a7": "Vorgemerkt",
+  "3b945f0472f0f102": "Nicht vorgemerkt",
+  "bb3ddcea45c6b907": "Unversioniert",
+  "19f5400af7eb10ec": "Unvollständig",
+  "2c810fe24aa3cabc": "Branch suchen",
+  "1aca617d7bf65114": "Remote",
+  "9d05421baf6e6d4b": "Lokal",
+  "017b025f6639d642": "Kein Upstream",
+  "f91c5e3a0496125a": "Nicht zusammengeführt",
+  "4e9df48fc457d476": "Keine passenden Branches",
+  "00a445627122014e": "Commit-Verlauf",
+  "47eeccd768b2210e": ["Basis · ", ["branch"]],
+  "cda7cd447529be54": "Kein Standardbranch",
+  "030d468de40dfd47": "Branch-Aktivität",
+  "653e66f04085fcf4": "Remote-Branches zeigen den Stand des letzten Abrufs auf jedem Gerät. Squash-Merges und Cherry-Picks können weiterhin als nicht zusammengeführt erscheinen.",
+  "e9bd4d74318f713e": "Alle Branches",
+  "9ba1b056388ef48d": "Nicht zusammengeführt",
+  "2fb89775b6a1f467": "Noch keine Commits",
+  "5fe516ee23871e21": "Nur die letzten Aktivitäten werden angezeigt. Wähle einen Branch für seinen Verlauf aus.",
+  "d679d9b6acfd2a65": "Branch-Aktivität"
 }

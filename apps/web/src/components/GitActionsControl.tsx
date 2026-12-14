@@ -27,7 +27,7 @@ import type {
 } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import * as Option from "effect/Option";
-import { memo, useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { lazy, Suspense, memo, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useDeadlinePassed } from "../hooks/useDeadline";
 import { useNowSecond } from "../hooks/useNowSecond";
 import { flushSync } from "react-dom";
@@ -38,6 +38,7 @@ import {
   CloudUploadIcon,
   FileDiffIcon,
   GitBranchPlusIcon,
+  GitForkIcon,
   GitCommitIcon,
   InfoIcon,
   LockIcon,
@@ -990,6 +991,8 @@ function PublishRepositoryDialog(props: PublishRepositoryDialogProps) {
   );
 }
 
+const BranchActivityDialog = lazy(() => import("./BranchActivityDialog"));
+
 // Local state belongs to one checkout; a new key drops it when the target changes.
 export const GitActionsControl = memo(function GitActionsControl(props: GitActionsControlProps) {
   const checkoutKey = JSON.stringify([
@@ -1038,6 +1041,7 @@ function CheckoutGitActionsControl({
     readonly createdBranch: string | null;
   } | null>(null);
   const [isEditingFiles, setIsEditingFiles] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
   const [isPublishDialogOpen, setIsPublishDialogOpen] = useState(false);
   const [inlineSuccess, setInlineSuccess] = useState<InlineGitActionSuccess | null>(null);
   const [pendingDefaultBranchAction, setPendingDefaultBranchAction] =
@@ -1502,12 +1506,14 @@ function CheckoutGitActionsControl({
     !gitStatusForActions.hasWorkingTreeChanges &&
     gitStatusForActions.behindCount > 0 &&
     gitStatusForActions.aheadCount === 0;
-  const hasGitMenuContent = hasUsableGitMenuContent({
-    menuItems: gitActionMenuItems,
-    canWriteSourceControl,
-    canPublishRepository,
-    hasNotice: isDetachedHead || isCleanAndBehind || Boolean(gitStatusError),
-  });
+  const hasGitMenuContent =
+    canReadFiles ||
+    hasUsableGitMenuContent({
+      menuItems: gitActionMenuItems,
+      canWriteSourceControl,
+      canPublishRepository,
+      hasNotice: isDetachedHead || isCleanAndBehind || Boolean(gitStatusError),
+    });
 
   // A disabled menu cannot refresh on open, and terminal edits or commits publish no status.
   const refreshStatusForEmptyMenu = () =>
@@ -1575,6 +1581,14 @@ function CheckoutGitActionsControl({
           </MenuItem>
         );
       })}
+      {canReadFiles && (
+        <MenuItem onClick={() => setActivityOpen(true)}>
+          <GitForkIcon />
+          <MenuItemLabel>
+            <T>Branch activity</T>
+          </MenuItemLabel>
+        </MenuItem>
+      )}
       {canPublishRepository ? (
         <MenuItem
           disabled={isGitActionRunning}
@@ -2068,6 +2082,17 @@ function CheckoutGitActionsControl({
         </DialogPopup>
       </Dialog>
 
+      {activityOpen && activeEnvironmentId && (
+        <Suspense fallback={null}>
+          <BranchActivityDialog
+            environmentId={activeEnvironmentId}
+            cwd={gitCwd}
+            projectId={owner?.projectId}
+            threadRef={activeThreadRef}
+            onClose={() => setActivityOpen(false)}
+          />
+        </Suspense>
+      )}
       {/* Its discovery query should stop when the Git actions row that opens it is hidden. */}
       {showActions ? (
         <PublishRepositoryDialog
