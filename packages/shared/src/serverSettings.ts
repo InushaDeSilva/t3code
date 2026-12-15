@@ -12,6 +12,7 @@ import {
   resolveTextGenerationSelectionEnabled,
   textGeneratorForSelection,
   isProviderTextGenerationCapable,
+  mergeSpacesDocuments,
   type McpServerName,
   type McpServerProjectOverride,
   type ModelSelection,
@@ -439,6 +440,8 @@ export function applyServerSettingsPatch(
     setAgentMcpServerOff,
     // Entry replacement: deepMerge would keep keys the client meant to clear.
     projectSettingsOverrides: projectSettingsOverridesPatch,
+    // Merged with CRDT semantics so concurrent multi-device Space edits never clobber each other.
+    spaces: spacesPatch,
     projectAgentBrowserAccessOverrides: _legacyBrowserAccess,
     projectAutoPullOverrides: _legacyAutoPull,
     projectScriptOverrides: _legacyScripts,
@@ -585,6 +588,9 @@ export function applyServerSettingsPatch(
     // A set layout replaces the old one whole, so `{}` restores the stock layout.
     ...(patch.defaultSidebarRowLayout !== undefined
       ? { defaultSidebarRowLayout: patch.defaultSidebarRowLayout }
+      : {}),
+    ...(spacesPatch !== undefined
+      ? { spaces: mergeSpacesDocuments(current.spaces, spacesPatch) }
       : {}),
     ...(patch.worktreesDirectory !== undefined &&
     patch.worktreesDirectory !== current.worktreesDirectory

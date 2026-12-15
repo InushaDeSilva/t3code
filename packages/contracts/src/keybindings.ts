@@ -58,6 +58,16 @@ const MODEL_PICKER_KEYBINDING_COMMANDS = [
   ...MODEL_PICKER_JUMP_KEYBINDING_COMMANDS,
 ] as const;
 
+const SPACE_KEYBINDING_COMMANDS = [
+  "spaces.switch",
+  "spaces.next",
+  "spaces.previous",
+  "spaces.all",
+  "spaces.create",
+  "spaces.manage",
+  "spaces.toggleCurrentProject",
+] as const;
+
 export const STATIC_KEYBINDING_COMMANDS = [
   "workspace.focusNext",
   "workspace.focusPrevious",
@@ -122,6 +132,7 @@ export const STATIC_KEYBINDING_COMMANDS = [
   "usage.period.month",
   "usage.period.quarter",
   ...MODEL_PICKER_KEYBINDING_COMMANDS,
+  ...SPACE_KEYBINDING_COMMANDS,
   ...THREAD_KEYBINDING_COMMANDS,
 ] as const;
 

@@ -11,7 +11,7 @@ import {
 import { useLocation, useMatches, useRouter, type AnyRouter } from "@tanstack/react-router";
 
 import { moveWorkspaceFocus, workspaceAreaProps } from "../lib/workspaceFocus";
-import { isCommandPaletteOpen } from "../commandPaletteBus";
+import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
 import { isElectron } from "../env";
 import {
   releaseThreadUndoShortcut,
@@ -42,6 +42,13 @@ import {
 import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import { RecentThreadSwitcher } from "./recentThreads/RecentThreadSwitcher";
+import { SpacesCoordinator } from "./SpacesCoordinator";
+import { SpaceThemeCoordinator } from "./SpaceThemeCoordinator";
+import { SpacesDialogHost } from "./spaces/SpacesDialogHost";
+import { cycleSpaceId, listOrderedSpaces } from "@t3tools/client-runtime/state/spaces";
+import { getClientSettings } from "../hooks/useSettings";
+import { useUiStateStore } from "../uiStateStore";
+import { useSpacesDialogStore } from "../spacesDialogStore";
 import ThreadSidebar from "./Sidebar";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
@@ -296,6 +303,76 @@ function registerThreadUndoCommands(
   };
 }
 
+function registerSpaceCommands(router: AnyRouter): () => void {
+  const cycle = (direction: 1 | -1) => (event: KeyboardEvent) => {
+    if (event.repeat || event.isComposing) return false;
+    const spaces = listOrderedSpaces(getClientSettings().spacesCache);
+    if (spaces.length === 0) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    const current = useUiStateStore.getState().activeSpaceId;
+    useUiStateStore.getState().setActiveSpaceId(cycleSpaceId(spaces, current, direction));
+    return true;
+  };
+  return registerCommands(
+    {
+      "spaces.next": cycle(1),
+      "spaces.previous": cycle(-1),
+      "spaces.all": (event) => {
+        if (event.repeat || event.isComposing) return false;
+        if (useUiStateStore.getState().activeSpaceId === null) return false;
+        event.preventDefault();
+        event.stopPropagation();
+        useUiStateStore.getState().setActiveSpaceId(null);
+        return true;
+      },
+      "spaces.switch": (event) => {
+        if (event.repeat || event.isComposing) return false;
+        event.preventDefault();
+        event.stopPropagation();
+        useSpacesDialogStore.getState().requestOpenSwitcher();
+        return true;
+      },
+      "spaces.create": (event) => {
+        if (event.repeat || event.isComposing) return false;
+        event.preventDefault();
+        event.stopPropagation();
+        useSpacesDialogStore.getState().openCreateSpace();
+        return true;
+      },
+      "spaces.manage": (event) => {
+        if (event.repeat || event.isComposing) return false;
+        event.preventDefault();
+        event.stopPropagation();
+        useSpacesDialogStore.getState().openManageSpaces();
+        return true;
+      },
+      "spaces.toggleCurrentProject": (event) => {
+        if (event.repeat || event.isComposing) return false;
+        const spaces = listOrderedSpaces(getClientSettings().spacesCache);
+        event.preventDefault();
+        event.stopPropagation();
+        if (spaces.length === 0) {
+          useSpacesDialogStore.getState().openCreateSpace();
+        } else {
+          openCommandPalette({ query: "Spaces for " });
+        }
+        return true;
+      },
+    },
+    {
+      when: (event) => !isKeybindingCaptureTarget(event),
+      context: () => ({
+        terminalFocus: isTerminalFocused(),
+        previewFocus: isPreviewFocused(),
+        editableFocus: isEditableFocused(),
+        ...readRoutePanelsOpen(router),
+        usagePageOpen: readUsagePageOpen(router),
+      }),
+    },
+  );
+}
+
 /** Keyboard and menu commands that live as long as the app shell. */
 function registerAppShellCommands(router: AnyRouter, shellElement: Element): () => void {
   // The provider mirrors the visibility it renders onto its wrapper, so the
@@ -308,6 +385,7 @@ function registerAppShellCommands(router: AnyRouter, shellElement: Element): () 
     registerNavigationHistoryCommands(router),
     registerWorkspaceFocusCommands(router),
     registerPullRequestsEscapeCommand(router),
+    registerSpaceCommands(router),
     registerMenuAction("open-settings", () => {
       if (!/^\/settings(\/|$)/.test(router.state.location.pathname))
         void router.navigate({ to: "/settings" });
@@ -511,6 +589,9 @@ export function AppSidebarLayout({
         ) : null}
         {children}
         <BackgroundThreadAnnouncer />
+        <SpacesCoordinator />
+        <SpaceThemeCoordinator />
+        <SpacesDialogHost />
         <RecentThreadSwitcher />
         <SidebarControl showSidebar={showSidebar} />
         {isElectron ? <HistorySwipeNavigation /> : null}

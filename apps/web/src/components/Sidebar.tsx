@@ -276,6 +276,14 @@ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
+import { SidebarSpaceSelector } from "./sidebar/SidebarSpaceSelector";
+import { useActiveSpace, useSpacesActions } from "../hooks/useSpaces";
+import { useSpacesDialogStore } from "../spacesDialogStore";
+import {
+  isProjectGroupInSpace,
+  resolveRouteRevealSpace,
+  resolveSpaceScope,
+} from "@t3tools/client-runtime/state/spaces";
 import {
   composerDraftHasUserContent,
   DraftId,
@@ -1097,6 +1105,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const projectGroupsRef = useRef(projectGroups);
   const persistedProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
   const setPersistedProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);
+  const { spaces, activeSpaceId, activeSpace } = useActiveSpace();
+  const { setActiveSpaceId, setProjectInSpace } = useSpacesActions();
+  const openCreateSpace = useSpacesDialogStore((store) => store.openCreateSpace);
+  const openEditSpace = useSpacesDialogStore((store) => store.openEditSpace);
+  const [searchAllProjects, setSearchAllProjects] = useState(false);
   const allProjectSnapshotsReady = useAllEnvironmentProjectSnapshotsReady();
   const allProjectConfigsReady = useAtomValue(environmentProjects.projectConfigsReadyAtom);
   // Hold dropped rows until server placement is confirmed; block another pickup from replacing the hold.
@@ -1175,20 +1188,36 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     setPersistedProjectScopeKeys(keys);
     scrollSidebarToTop(sidebarContentRef.current);
   });
+  const selectSpace = useStableCallback((nextSpaceId: string | null) => {
+    clearSelection();
+    setSearchAllProjects(false);
+    setActiveSpaceId(nextSpaceId);
+    scrollSidebarToTop(sidebarContentRef.current);
+  });
   // A scope whose project is gone reads as all projects once every snapshot has
   // loaded. The stored keys are left alone, so the scope returns with its project.
   // An archived project's scope reads as all projects, matching the menu.
-  const scopeGroups = pickableProjectGroups(projectGroups);
+  const allScopeGroups = pickableProjectGroups(projectGroups);
+  const activeSpaceScope = activeSpace ? resolveSpaceScope(activeSpace, projectGroups) : null;
+  const scopeGroups = activeSpaceScope ? activeSpaceScope.projectGroups : allScopeGroups;
   const {
     projectScopeKeys: chosenProjectScopeKeys,
-    projectGroups: chosenProjectGroups,
-    scopedProjectKeys: chosenScopeProjectKeys,
+    projectGroups: narrowedProjectGroups,
+    scopedProjectKeys: narrowedScopeProjectKeys,
   } = resolveSidebarProjectScope({
-    groups: projectGroups,
+    groups: activeSpaceScope ? scopeGroups : projectGroups,
     keys: persistedProjectScopeKeys,
     settings: projectGroupingSettings,
     canClearMissingScope: allProjectSnapshotsReady && allProjectConfigsReady,
   });
+  const chosenProjectGroups = activeSpaceScope
+    ? narrowedProjectGroups.length > 0
+      ? narrowedProjectGroups
+      : scopeGroups
+    : narrowedProjectGroups;
+  const chosenScopeProjectKeys = activeSpaceScope
+    ? (narrowedScopeProjectKeys ?? activeSpaceScope.scopedProjectKeys)
+    : narrowedScopeProjectKeys;
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const threads = useQuietThreadShells(isSearchingThreads);
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
@@ -1235,8 +1264,42 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         ? threads.find((candidate) => threadShellKey(candidate) === key)
         : undefined,
   });
+  const revealRouteThread =
+    revealWidensScope && routeRowThreadKey !== null
+      ? (threads.find((candidate) => threadShellKey(candidate) === routeRowThreadKey) ?? null)
+      : null;
+  const revealTargetGroup =
+    revealRouteThread !== null
+      ? (projectGroups.find((group) =>
+          group.memberProjectRefs.some(
+            (ref) =>
+              ref.environmentId === revealRouteThread.environmentId &&
+              ref.projectId === revealRouteThread.projectId,
+          ),
+        ) ?? null)
+      : null;
+  const revealSpaceResolution = revealWidensScope
+    ? resolveRouteRevealSpace({
+        spaces,
+        activeSpaceId,
+        targetProjectGroup: revealTargetGroup,
+      })
+    : { nextSpaceId: activeSpaceId, changed: false };
+  const effectiveActiveSpace = revealSpaceResolution.changed
+    ? (spaces.find((space) => space.id === revealSpaceResolution.nextSpaceId) ?? null)
+    : activeSpace;
+  const effectiveActiveSpaceScope = revealSpaceResolution.changed
+    ? effectiveActiveSpace
+      ? resolveSpaceScope(effectiveActiveSpace, projectGroups)
+      : null
+    : activeSpaceScope;
   const projectScopeKeys = revealWidensScope ? [] : chosenProjectScopeKeys;
-  const projectScopeKey = projectScopeKeys.length === 0 ? null : projectScopeKeys.join("\n");
+  const projectScopeKey =
+    effectiveActiveSpace !== null
+      ? `space:${effectiveActiveSpace.id}\n${projectScopeKeys.join("\n")}`
+      : projectScopeKeys.length === 0
+        ? null
+        : projectScopeKeys.join("\n");
   const toggleProjectScopeKey = useStableCallback((key: string) =>
     setProjectScopeKeys(
       projectScopeKeys.includes(key)
@@ -1248,12 +1311,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // scope. Route changes arrive from history, links and the palette, and only this
   // component holds the project groups that decide a widening, so no single
   // navigation handler can make the write.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- writes a route reveal's widened project scope back to the persisted sidebar scope and clears selection
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- writes a route reveal's widened project/space scope back to the persisted sidebar scope and clears selection
   useEffect(() => {
     if (!revealWidensScope) return;
     clearSelection();
+    if (revealSpaceResolution.changed) {
+      setActiveSpaceId(revealSpaceResolution.nextSpaceId);
+    }
     setPersistedProjectScopeKeys([]);
-  }, [clearSelection, revealWidensScope, setPersistedProjectScopeKeys]);
+  }, [
+    clearSelection,
+    revealSpaceResolution.changed,
+    revealSpaceResolution.nextSpaceId,
+    revealWidensScope,
+    setActiveSpaceId,
+    setPersistedProjectScopeKeys,
+  ]);
   const revealActiveRow = useActiveRowReveal(routeReveal, routeRevealKey, routeKeyInPlace);
   const [departingThreadKey, setDepartingThreadKey] = useState<string | null>(null);
   if (departingThreadKey !== null && departingThreadKey !== routeThreadKey) {
@@ -1264,9 +1337,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     setDepartingThreadKey((current) => (current === threadKey ? null : current));
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
   const rowLayout = resolveSidebarRowLayout(storedRowLayout);
-  const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
+  const scopedProjectGroups = revealWidensScope
+    ? (effectiveActiveSpaceScope?.projectGroups ?? [])
+    : chosenProjectGroups;
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
-  const scopedProjectKeys = revealWidensScope ? null : chosenScopeProjectKeys;
+  const scopedProjectKeys = revealWidensScope
+    ? (effectiveActiveSpaceScope?.scopedProjectKeys ?? null)
+    : chosenScopeProjectKeys;
+  const isSearchGloballyExpanded = searchAllProjects && effectiveActiveSpace !== null;
+  const searchHasEmptyScope =
+    !isSearchGloballyExpanded && scopedProjectKeys !== null && scopedProjectRefs.length === 0;
   const searchEnvironmentLabels =
     environmentLabelById.size > 1
       ? Object.fromEntries(
@@ -1276,14 +1356,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           }),
         )
       : undefined;
-  const threadSearch = useThreadSearch(connectedEnvironmentIds, threadSearchQuery, {
-    ...(scopedProjectGroups.length === 0
-      ? {}
-      : { projectIdsByEnvironment: groupProjectIdsByEnvironment(scopedProjectRefs) }),
-    ...(searchEnvironmentLabels === undefined
-      ? {}
-      : { environmentLabels: searchEnvironmentLabels }),
-  });
+  const threadSearch = useThreadSearch(
+    connectedEnvironmentIds,
+    searchHasEmptyScope ? "" : threadSearchQuery,
+    {
+      ...(isSearchGloballyExpanded || scopedProjectKeys === null
+        ? {}
+        : { projectIdsByEnvironment: groupProjectIdsByEnvironment(scopedProjectRefs) }),
+      ...(searchEnvironmentLabels === undefined
+        ? {}
+        : { environmentLabels: searchEnvironmentLabels }),
+    },
+  );
   const routeDraftIdForRows = routeTarget?.kind === "draft" ? routeTarget.draftId : null;
   const draftTerminalLabels = useDraftTerminalLabels();
 
@@ -1355,6 +1439,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       : { id: "pin", label: gt`Pin project`, icon: "pin" },
                   ]
                 : []),
+              ...(spaces.length > 0
+                ? [
+                    {
+                      id: "spaces:menu",
+                      label: gt`Spaces`,
+                      children: spaces.map((space) => ({
+                        id: `space-toggle:${space.id}`,
+                        label: space.name,
+                        checked: isProjectGroupInSpace(space, group),
+                      })),
+                    },
+                  ]
+                : []),
               { id: "project-settings", label: gt`Project settings`, icon: "settings" },
             ],
             position,
@@ -1362,6 +1459,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ),
         );
         if (clicked._tag === "Failure") return;
+        if (typeof clicked.value === "string" && clicked.value.startsWith("space-toggle:")) {
+          const targetSpaceId = clicked.value.slice("space-toggle:".length);
+          const targetSpace = spaces.find((space) => space.id === targetSpaceId);
+          if (targetSpace) {
+            const isMember = isProjectGroupInSpace(targetSpace, group);
+            void setProjectInSpace(targetSpace.id, group, !isMember);
+          }
+          return;
+        }
         switch (clicked.value) {
           case "new-thread":
             startThreadInProjectFolder(group);
@@ -1428,10 +1534,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     routeRowThreadKey,
     departingThreadKey,
     folderGroups: boringSidebarEnabled
-      ? scopedProjectGroups.length === 0
-        ? // An archived project keeps a folder for its active threads, below the rest.
+      ? effectiveActiveSpace !== null || scopedProjectGroups.length > 0
+        ? scopedProjectGroups
+        : // An archived project keeps a folder for its active threads, below the rest.
           [...scopeGroups, ...projectGroups.filter((project) => project.archived)]
-        : scopedProjectGroups
       : null,
     keepEmptyFolders: (group) =>
       scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
@@ -1465,7 +1571,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // environment's list does not sit above another's better matches; rows
   // lock in place once multi-environment responses settle or the user navigates.
   const searchCandidates = isSearchingThreads
-    ? filterSearchableThreads(searchableThreads)
+    ? filterSearchableThreads(
+        isSearchGloballyExpanded
+          ? listedThreads.filter((thread) => thread.archivedAt === null)
+          : searchableThreads,
+      )
     : searchableThreads;
   const searchProjectTitleOf = (thread: EnvironmentThreadShell) => {
     const project = projectByKey.get(`${thread.environmentId}:${thread.projectId}`);
@@ -3577,6 +3687,38 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ? shortcutLabelForCommand(keybindings, "chat.newLocal")
       : undefined);
   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
+  const attentionSpaceIds = new Set<string>();
+  let hasOtherSpaceAttention = false;
+  if (spaces.length > 0) {
+    const groupByMemberKey = new Map<string, SidebarProjectSnapshot>();
+    for (const group of projectGroups) {
+      for (const ref of group.memberProjectRefs) {
+        groupByMemberKey.set(`${ref.environmentId}:${ref.projectId}`, group);
+      }
+    }
+    for (const thread of threads) {
+      if (thread.archivedAt !== null) continue;
+      if (
+        !thread.hasPendingApprovals &&
+        !thread.hasPendingUserInput &&
+        thread.pendingSubagentRequest == null
+      ) {
+        continue;
+      }
+      const memberKey = `${thread.environmentId}:${thread.projectId}`;
+      if (scopedProjectKeys !== null && !scopedProjectKeys.has(memberKey)) {
+        hasOtherSpaceAttention = true;
+      }
+      const group = groupByMemberKey.get(memberKey);
+      if (!group) continue;
+      for (const space of spaces) {
+        if (isProjectGroupInSpace(space, group)) {
+          attentionSpaceIds.add(space.id);
+        }
+      }
+    }
+  }
+
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
@@ -3594,13 +3736,26 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         )}
         fixedHeader={
           <SidebarGroup className="z-[1]">
+            <SidebarSpaceSelector
+              spaces={spaces}
+              activeSpace={effectiveActiveSpace}
+              allProjectGroups={projectGroups}
+              attentionSpaceIds={attentionSpaceIds}
+              hasOtherSpaceAttention={hasOtherSpaceAttention}
+              onSelectSpace={selectSpace}
+            />
             <SidebarThreadHeader
               hasProjects={projectGroups.length > 0}
               projectScope={
                 <SidebarProjectScopeMenu
                   scopeGroups={scopeGroups}
-                  scopedProjectGroups={scopedProjectGroups}
+                  scopedProjectGroups={
+                    effectiveActiveSpace !== null && projectScopeKeys.length === 0
+                      ? []
+                      : scopedProjectGroups
+                  }
                   projectScopeKeys={projectScopeKeys}
+                  activeSpace={effectiveActiveSpace}
                   showProjectEnvironments={showProjectEnvironments}
                   primaryEnvironmentId={primaryEnvironmentId}
                   environmentMachineById={environmentMachineById}
@@ -3609,6 +3764,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onToggleProjectScopeKey={toggleProjectScopeKey}
                   onOpenProjectSettings={openProjectSettings}
                   onOpenAddProject={openAddProjectCommandPalette}
+                  onOpenNewSpace={(initialKeys) =>
+                    openCreateSpace(initialKeys ? { initialProjectKeys: initialKeys } : undefined)
+                  }
                 />
               }
               onNewThread={handleNewThreadClick}
@@ -3639,6 +3797,24 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
       >
         <SidebarGroup className="flex-1" role="presentation">
+          {isSearchingThreads && effectiveActiveSpace !== null ? (
+            <div className="mb-1 flex items-center justify-between gap-2 px-2 py-1 text-2xs text-sidebar-muted-foreground">
+              <span className="truncate">
+                {searchAllProjects ? (
+                  <T>Searching all projects</T>
+                ) : (
+                  gt`Searching in ${{ space: effectiveActiveSpace.name }}`
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSearchAllProjects((prev) => !prev)}
+                className="shrink-0 cursor-pointer font-medium text-sidebar-foreground underline-offset-2 hover:underline"
+              >
+                {searchAllProjects ? <T>Space only</T> : <T>Search all</T>}
+              </button>
+            </div>
+          ) : null}
           {isSearchingThreads ? (
             threadSearchResults.length > 0 ? (
               <DndContext
@@ -3738,6 +3914,41 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   >
                     <PlusIcon className="-mx-0.5 size-3" />
                     <T>Add project</T>
+                  </button>
+                </>
+              ) : effectiveActiveSpace !== null && scopedProjectGroups.length === 0 ? (
+                <>
+                  <span>{gt`No projects in ${{ space: effectiveActiveSpace.name }} yet`}</span>
+                  <div className="flex flex-wrap items-center justify-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditSpace(effectiveActiveSpace.id)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
+                    >
+                      <T>Assign projects</T>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selectSpace(null)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
+                    >
+                      <T>Show all projects</T>
+                    </button>
+                  </div>
+                </>
+              ) : effectiveActiveSpace !== null && projectScopeKeys.length === 0 ? (
+                <>
+                  <span>
+                    {settledCount > 0
+                      ? gt`No active threads in ${{ space: effectiveActiveSpace.name }}`
+                      : gt`No threads in ${{ space: effectiveActiveSpace.name }} yet`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => selectSpace(null)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
+                  >
+                    <T>Show all projects</T>
                   </button>
                 </>
               ) : scopedProjectGroups.length > 0 ? (

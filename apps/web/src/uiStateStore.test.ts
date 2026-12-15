@@ -16,6 +16,7 @@ function makeUiState(overrides: Partial<UiState> = {}): UiState {
   return {
     projectExpandedById: {},
     projectOrder: [],
+    activeSpaceId: null,
     sidebarProjectScopeKeys: [],
     threadLastVisitedAtById: {},
     defaultAdvertisedEndpointKey: null,
@@ -88,9 +89,18 @@ describe("parsePersistedState", () => {
         "environment:thread-1": "2026-02-25T12:35:00.000Z",
       },
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
+      activeSpaceId: null,
       sidebarProjectScopeKeys: [],
       pullRequestMergeMethod: "merge",
     });
+  });
+
+  it("hydrates and trims persisted activeSpaceId while ignoring invalid values", () => {
+    expect(parsePersistedState({ activeSpaceId: "  work  " }).activeSpaceId).toBe("work");
+    expect(parsePersistedState({ activeSpaceId: "   " }).activeSpaceId).toBeNull();
+    expect(
+      parsePersistedState({ activeSpaceId: 42 as unknown as string }).activeSpaceId,
+    ).toBeNull();
   });
 });
 
@@ -153,6 +163,7 @@ describe("uiStateStore persistence", () => {
         "environment:thread-1": "2026-02-25T12:35:00.000Z",
       },
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
+      activeSpaceId: null,
       sidebarProjectScopeKeys: [],
       sidebarProjectScopeKey: null,
       pullRequestMergeMethod: "merge",
@@ -160,5 +171,16 @@ describe("uiStateStore persistence", () => {
     expect(parsePersistedState(persisted)).toEqual({
       ...state,
     });
+  });
+
+  it("persists activeSpaceId independently per device", () => {
+    const state = makeUiState({ activeSpaceId: "work" });
+    persistState(state);
+
+    const persisted = JSON.parse(
+      localStorageStub.getItem(PERSISTED_STATE_KEY) ?? "{}",
+    ) as PersistedUiState;
+    expect(persisted.activeSpaceId).toBe("work");
+    expect(parsePersistedState(persisted).activeSpaceId).toBe("work");
   });
 });

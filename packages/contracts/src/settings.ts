@@ -1,4 +1,5 @@
 import { ReadAloudPreference } from "./readAloud.ts";
+import { DEFAULT_SPACES_DOCUMENT, SpacesDocument } from "./spaces.ts";
 import { EasDeviceHostConfigs, SimlockDeviceHostConfigs, SshDeviceHostConfigs } from "./device.ts";
 import {
   AuthOrchestrationOperateScope,
@@ -431,6 +432,12 @@ export const VoiceTranscriptionDestination = Schema.Union([
 export type VoiceTranscriptionDestination = typeof VoiceTranscriptionDestination.Type;
 
 export const ClientSettingsSchema = Schema.Struct({
+  spacesCache: SpacesDocument.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_SPACES_DOCUMENT)),
+  ),
+  spacesSyncExcludedEnvironmentIds: Schema.Array(EnvironmentId).pipe(
+    Schema.withDecodingDefault(Effect.succeed([] as ReadonlyArray<EnvironmentId>)),
+  ),
   notificationMode: NotificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed("off" as const)),
   ),
@@ -1745,6 +1752,8 @@ export const ServerSettings = Schema.Struct({
   mcpServers: McpServers.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   /** Skill names hidden from every agent on this environment. */
   disabledSkills: DisabledSkills.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  /** Synced Spaces definitions and project memberships. */
+  spaces: SpacesDocument.pipe(Schema.withDecodingDefault(Effect.succeed(DEFAULT_SPACES_DOCUMENT))),
 });
 export type ServerSettings = typeof ServerSettings.Type;
 
@@ -2416,6 +2425,7 @@ export const ServerSettingsPatch = Schema.Struct({
     Schema.Struct({ projectId: ProjectId, name: McpServerName }),
   ),
   disabledSkills: Schema.optionalKey(DisabledSkills),
+  spaces: Schema.optionalKey(SpacesDocument),
 });
 export type ServerSettingsPatch = typeof ServerSettingsPatch.Type;
 

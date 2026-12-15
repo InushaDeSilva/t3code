@@ -32,6 +32,7 @@ import {
   buildSidebarProjectSnapshots,
   resolveSidebarProjectScopeKeys,
 } from "../sidebarProjectGrouping";
+import { findSpaceById, resolveSpaceScope } from "@t3tools/client-runtime/state/spaces";
 import { readProjects, readThreadShell } from "../state/entities";
 import { defaultProjectFallbackReadyAtom } from "../state/projects";
 import { environmentPresentations } from "../state/presentation";
@@ -154,18 +155,27 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
       "chat.new": (event) => {
         const groups = readProjectGroups();
         const settings = getClientSettings();
+        const uiState = useUiStateStore.getState();
+        const activeSpace = findSpaceById(settings.spacesCache, uiState.activeSpaceId);
+        const spaceGroups = activeSpace
+          ? resolveSpaceScope(activeSpace, groups).projectGroups
+          : null;
+        const baseGroups = spaceGroups ?? groups;
         const scopeKeys = resolveSidebarProjectScopeKeys({
-          groups,
-          keys: useUiStateStore.getState().sidebarProjectScopeKeys,
+          groups: baseGroups,
+          keys: uiState.sidebarProjectScopeKeys,
           settings: selectProjectGroupingSettings(settings),
         });
+        const narrowedGroups = pickableProjectGroups(baseGroups).filter((group) =>
+          scopeKeys.includes(group.projectKey),
+        );
+        const effectiveScopedGroups =
+          narrowedGroups.length > 0 ? narrowedGroups : (spaceGroups ?? []);
         const { activeThread, activeDraftThread } = readThreadContext();
         const scopedProjectRef = resolveScopedNewThreadProjectRef({
           shiftKey: false,
           // The folder sidebar's header button always opens the picker.
-          scopedProjectGroups: settings.boringSidebarEnabled
-            ? []
-            : pickableProjectGroups(groups).filter((group) => scopeKeys.includes(group.projectKey)),
+          scopedProjectGroups: settings.boringSidebarEnabled ? [] : effectiveScopedGroups,
           viewed: activeThread ?? activeDraftThread,
         });
         if (scopedProjectRef) {

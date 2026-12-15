@@ -19,6 +19,7 @@ import {
   SidebarProjectGroupingMode,
 } from "@t3tools/contracts";
 import { ToolCallVisibility } from "@t3tools/contracts/settings";
+import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { MOBILE_THEME_IDS, type MobileThemeId } from "@t3tools/shared/mobileTheme";
@@ -238,6 +239,7 @@ export type IssueSavedView = typeof IssueSavedView.Type;
 const ThreadListFilters = Schema.Struct({
   environmentId: Schema.NullOr(EnvironmentId),
   projectKey: Schema.NullOr(Schema.String),
+  spaceId: Schema.NullOr(Schema.String).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
 });
 
 const ThreadProjectRef = Schema.Struct({
@@ -343,7 +345,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   reviewDefaultSection: "branch-range",
   composerEnterBehavior: "send",
   projectGroupingMode: "repository",
-  threadListFilters: { environmentId: null, projectKey: null },
+  threadListFilters: { environmentId: null, projectKey: null, spaceId: null },
   threadSearchHistory: [],
   pullRequestListFilters: { environmentId: null, controls: {} },
   pullRequestMergeMethod: null,

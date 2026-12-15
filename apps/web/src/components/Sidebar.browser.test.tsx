@@ -386,7 +386,8 @@ describe("sidebar render isolation", () => {
     expect(rowRenders() - beforeOpen, "opening Projects menu re-rendered thread rows").toBe(0);
 
     const mountedOnOpen = document.querySelectorAll('[data-slot="combobox-item"]');
-    expect(mountedOnOpen[0]?.getAttribute("aria-setsize")).toBe("122");
+    // Add project + New space + All projects + 120 projects.
+    expect(mountedOnOpen[0]?.getAttribute("aria-setsize")).toBe("123");
     expect(requestedMenuProjectCwds().size).toBeLessThan(mountedOnOpen.length);
 
     // Highlight an early option via keyboard before manually scrolling far away;
@@ -1449,5 +1450,142 @@ describe("sidebar thread hover card", () => {
         (element) => element.textContent === machineName,
       );
     await expect.poll(() => cardLine()?.getAttribute("dir")).toBe("rtl");
+  });
+});
+
+describe("sidebar spaces filtering", () => {
+  it("hides the Space selector when no Spaces exist and filters projects and threads when switching Spaces", async () => {
+    using stack = new DisposableStack();
+    const prevSettings = getClientSettings();
+    const prevSpaceId = useUiStateStore.getState().activeSpaceId;
+    stack.defer(() => {
+      __setClientSettingsForTests(prevSettings);
+      useUiStateStore.getState().setActiveSpaceId(prevSpaceId);
+    });
+
+    const workProject = project("acme-api");
+    const personalProject = project("personal-blog");
+    const workThread = makeThreadFixture({
+      environmentId: workProject.environmentId,
+      id: ThreadId.make("thread-work"),
+      projectId: workProject.id,
+      title: "Fix billing webhooks",
+    });
+    const personalThread = makeThreadFixture({
+      environmentId: personalProject.environmentId,
+      id: ThreadId.make("thread-personal"),
+      projectId: personalProject.id,
+      title: "Draft weekend blog post",
+    });
+
+    vi.mocked(useProjects).mockReturnValue([workProject, personalProject]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([workThread, personalThread]);
+    vi.mocked(useServerConfigs).mockReturnValue(
+      new Map([
+        [
+          workProject.environmentId,
+          { environment: { environmentId: workProject.environmentId } } as never,
+        ],
+      ]),
+    );
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: { environmentId: workProject.environmentId, projectId: workProject.id },
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn().mockResolvedValue(null),
+      routeDraftId: null,
+      routeThreadRef: null,
+    });
+
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      spacesCache: { spaces: [], tombstones: [] },
+    });
+    useUiStateStore.getState().setActiveSpaceId(null);
+
+    await using screen = await render(
+      <SharedTooltipProvider>
+        <SidebarProvider>
+          <div className="flex w-64 min-w-0 flex-col overflow-hidden">
+            <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+          </div>
+        </SidebarProvider>
+      </SharedTooltipProvider>,
+    );
+
+    // Zero Spaces configured -> selector stays hidden and all threads remain visible.
+    expect(screen.container.querySelector('[data-testid="sidebar-space-selector"]')).toBeNull();
+    await expect.element(screen.getByText("Fix billing webhooks")).toBeVisible();
+    await expect.element(screen.getByText("Draft weekend blog post")).toBeVisible();
+
+    // Configure Work + Empty Spaces; selector renders and filters strictly.
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      spacesCache: {
+        spaces: [
+          {
+            id: "work",
+            name: "Work",
+            icon: null,
+            color: "blue",
+            theme: null,
+            order: 0,
+            includeNoProject: false,
+            memberships: [
+              {
+                projectKey: `project:${workProject.environmentId}:${workProject.id}`,
+                present: true,
+                updatedAt: 100,
+              },
+            ],
+            createdAt: 100,
+            updatedAt: 100,
+          },
+          {
+            id: "empty",
+            name: "Sandbox",
+            icon: null,
+            color: "green",
+            theme: null,
+            order: 1,
+            includeNoProject: false,
+            memberships: [],
+            createdAt: 110,
+            updatedAt: 110,
+          },
+        ],
+        tombstones: [],
+      },
+    });
+    await screen.rerender(
+      <SharedTooltipProvider>
+        <SidebarProvider>
+          <div className="flex w-64 min-w-0 flex-col overflow-hidden">
+            <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+          </div>
+        </SidebarProvider>
+      </SharedTooltipProvider>,
+    );
+
+    const selector = screen.getByTestId("sidebar-space-selector");
+    await expect.element(selector).toBeVisible();
+    await userEvent.click(selector);
+    await userEvent.click(page.getByTestId("space-option-work"));
+
+    await expect.element(screen.getByText("Fix billing webhooks")).toBeVisible();
+    await expect.element(screen.getByText("Draft weekend blog post")).not.toBeInTheDocument();
+
+    // Switch to empty Space -> shows empty state and never leaks all projects.
+    await userEvent.click(screen.getByTestId("sidebar-space-selector"));
+    await userEvent.click(page.getByTestId("space-option-empty"));
+    await expect.element(screen.getByText("Fix billing webhooks")).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("button", { name: "Show all projects" })).toBeVisible();
+
+    // Return to All projects.
+    await userEvent.click(screen.getByRole("button", { name: "Show all projects" }));
+    await expect.element(screen.getByText("Fix billing webhooks")).toBeVisible();
+    await expect.element(screen.getByText("Draft weekend blog post")).toBeVisible();
   });
 });

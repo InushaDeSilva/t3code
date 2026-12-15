@@ -75,6 +75,18 @@ Enable **Settings → Labs → Boring sidebar (group by project)** on web, deskt
 
 On web and desktop, set **Settings → General → Project order** to **Manual**, then drag a project heading onto another heading to move the folder and its threads. Pinned projects stay above unpinned projects.
 
+### Spaces
+
+Group related projects into named Spaces (for example **Work**, **Personal**, or **Open source**) to keep unrelated projects and threads out of sight while you focus.
+
+- **Create a Space**: Open the project picker in the sidebar header and choose **New space…** (or **Save filter as space…** when you have projects selected), or open the command palette and run **New space…**.
+- **Switch Spaces**: Pick a Space from the Space selector at the top of the sidebar, use **Switch space** in the command palette, or cycle with `Alt+Shift+←` / `Alt+Shift+→`. Choose **All projects** to show everything again.
+- **Multiple memberships**: A project can belong to more than one Space. Manage memberships from **Edit space**, **Manage spaces**, the project's settings page, or a project folder's right-click menu.
+- **No project threads**: Each Space chooses whether to include scratch ("No project") threads via **Include "No project" threads** (off by default). They always remain visible under **All projects**.
+- **Sync and device independence**: Space definitions and project memberships sync automatically across your connected writable environments, including mobile. Which Space is active stays local to each device. To keep personal Space names off a shared or work server, exclude that environment under **Manage spaces**.
+- **Optional themes**: Each Space can override the app theme while active without changing your global appearance settings. Leaving the Space or removing a custom theme restores your default theme.
+- **Running work and deletion**: Switching Spaces never stops running agents, scheduled tasks, or drafts, and pending approvals remain discoverable. Deleting a Space preserves every underlying project, repository, and thread.
+
 ## Settle, snooze, and archive
 
 | Action      | When to use          | Effect                                                                                                                                         |

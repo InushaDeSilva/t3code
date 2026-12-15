@@ -129,6 +129,30 @@ let snapshotStale = true;
 let lastDesktopTheme: "light" | "dark" | "system" | null = null;
 let lastAppliedTheme: Omit<ThemeSnapshot, "resolvedTheme"> | null = null;
 let themeStorageReadFailure: ThemeStorageError | null = null;
+let spaceThemeOverride: string | null = null;
+
+function resolveActiveSpaceThemeOverride(): Theme | null {
+  if (spaceThemeOverride === null) return null;
+  if (!isKnownThemePreference(spaceThemeOverride)) return null;
+  return canonicalThemePreference(spaceThemeOverride);
+}
+
+function getEffectiveTheme(): { readonly theme: Theme; readonly isSpaceOverride: boolean } {
+  const override = resolveActiveSpaceThemeOverride();
+  if (override !== null) {
+    return { theme: override, isSpaceOverride: true };
+  }
+  return { theme: getStored(), isSpaceOverride: false };
+}
+
+function effectiveAppearanceMode(theme: Theme, isSpaceOverride: boolean): ThemePreferenceMode {
+  if (isSpaceOverride) {
+    if (theme === "light" || theme === "dark" || theme === "system") return theme;
+    const themeMode = getThemePreferenceMode(theme);
+    if (themeMode !== null) return themeMode;
+  }
+  return readAppearanceModePreference(theme);
+}
 
 function emitChange() {
   snapshotStale = true;
@@ -303,15 +327,18 @@ export function syncBrowserChromeTheme() {
   }
 }
 
-function applyTheme(theme: Theme, { suppressTransitions = false, preservePreview = true } = {}) {
+function applyTheme(
+  theme: Theme,
+  { suppressTransitions = false, preservePreview = true, isSpaceOverride = false } = {},
+) {
   if (typeof document === "undefined" || typeof window === "undefined") return;
   if (preservePreview && document.documentElement.dataset?.themeId === THEME_PREVIEW_ID) {
     return;
   }
-  const appearanceMode = readAppearanceModePreference(theme);
+  const appearanceMode = effectiveAppearanceMode(theme, isSpaceOverride);
   const followSystem = appearanceMode === "system";
   const systemDark = followSystem ? getSystemDark() : false;
-  const themeHalves = readStoredThemeHalves();
+  const themeHalves = isSpaceOverride ? null : readStoredThemeHalves();
   if (
     lastAppliedTheme?.theme === theme &&
     lastAppliedTheme.systemDark === systemDark &&
@@ -319,7 +346,7 @@ function applyTheme(theme: Theme, { suppressTransitions = false, preservePreview
     lastAppliedTheme.appearanceMode === appearanceMode &&
     themeHalvesSignature(lastAppliedTheme.themeHalves) === themeHalvesSignature(themeHalves)
   ) {
-    syncDesktopTheme(theme, followSystem, appearanceMode);
+    syncDesktopTheme(theme, followSystem, appearanceMode, themeHalves);
     return;
   }
 
@@ -337,7 +364,7 @@ function applyTheme(theme: Theme, { suppressTransitions = false, preservePreview
   document.documentElement.classList.toggle("dark", resolvedAppearance === "dark");
   lastAppliedTheme = { theme, systemDark, followSystem, appearanceMode, themeHalves };
   syncBrowserChromeTheme();
-  syncDesktopTheme(theme, followSystem, appearanceMode);
+  syncDesktopTheme(theme, followSystem, appearanceMode, themeHalves);
   if (suppressTransitions) {
     // Force a reflow so the no-transitions class takes effect before removal
     void document.documentElement.offsetHeight;
@@ -365,10 +392,10 @@ function syncDesktopTheme(
   theme: Theme,
   followSystem?: boolean,
   appearanceMode?: ThemePreferenceMode,
+  halves: ThemeHalves | null = readStoredThemeHalves(),
 ) {
   if (typeof window === "undefined") return;
   const bridge = window.desktopBridge;
-  const halves = readStoredThemeHalves();
   const desktopTheme = resolveDesktopTheme(theme, followSystem, appearanceMode, halves);
   if (!bridge || typeof bridge.setTheme !== "function" || lastDesktopTheme === desktopTheme) {
     return;
@@ -400,11 +427,11 @@ function getSnapshot(): ThemeSnapshot {
   // Cache localStorage reads until signalled; useTheme calls this every render.
   if (!snapshotStale && lastSnapshot) return lastSnapshot;
   snapshotStale = false;
-  const theme = getStored();
-  const appearanceMode = readAppearanceModePreference(theme);
+  const { theme, isSpaceOverride } = getEffectiveTheme();
+  const appearanceMode = effectiveAppearanceMode(theme, isSpaceOverride);
   const followSystem = appearanceMode === "system";
   const systemDark = followSystem ? getSystemDark() : false;
-  const themeHalves = readStoredThemeHalves();
+  const themeHalves = isSpaceOverride ? null : readStoredThemeHalves();
 
   const resolvedTheme = resolveThemeAppearance(
     theme,
@@ -434,9 +461,9 @@ function getServerSnapshot() {
 }
 
 function handleSystemAppearanceChange() {
-  const storedTheme = getStored();
-  if (readAppearanceModePreference(storedTheme) === "system") {
-    applyTheme(storedTheme, { suppressTransitions: true });
+  const { theme, isSpaceOverride } = getEffectiveTheme();
+  if (effectiveAppearanceMode(theme, isSpaceOverride) === "system") {
+    applyTheme(theme, { suppressTransitions: true, isSpaceOverride });
   }
   emitChange();
 }
@@ -444,19 +471,23 @@ function handleSystemAppearanceChange() {
 function handleStorageChange(e: StorageEvent) {
   if (e.key === STORAGE_KEY) {
     themeStorageReadFailure = null;
-    applyTheme(getStored(), { suppressTransitions: true });
+    const { theme, isSpaceOverride } = getEffectiveTheme();
+    applyTheme(theme, { suppressTransitions: true, isSpaceOverride });
     emitChange();
   } else if (e.key === THEME_FOLLOW_SYSTEM_STORAGE_KEY) {
-    applyTheme(getStored(), { suppressTransitions: true });
+    const { theme, isSpaceOverride } = getEffectiveTheme();
+    applyTheme(theme, { suppressTransitions: true, isSpaceOverride });
     emitChange();
   } else if (e.key === THEME_APPEARANCE_MODE_STORAGE_KEY || e.key === THEME_HALVES_STORAGE_KEY) {
-    applyTheme(getStored(), { suppressTransitions: true });
+    const { theme, isSpaceOverride } = getEffectiveTheme();
+    applyTheme(theme, { suppressTransitions: true, isSpaceOverride });
     emitChange();
   } else if (e.key === CUSTOM_THEMES_STORAGE_KEY || e.key === null) {
     if (e.key === null) themeStorageReadFailure = null;
     invalidateCustomThemes();
     lastAppliedTheme = null;
-    applyTheme(getStored(), { suppressTransitions: true });
+    const { theme, isSpaceOverride } = getEffectiveTheme();
+    applyTheme(theme, { suppressTransitions: true, isSpaceOverride });
     emitChange();
   }
 }
@@ -550,9 +581,30 @@ export function setTheme(next: Theme): boolean {
     });
     return false;
   }
-  applyTheme(next, { suppressTransitions: true });
+  const effective = getEffectiveTheme();
+  applyTheme(effective.theme, {
+    suppressTransitions: true,
+    isSpaceOverride: effective.isSpaceOverride,
+  });
   emitChange();
   return true;
+}
+
+export function setSpaceThemeOverride(themeId: string | null): void {
+  const normalized = themeId && themeId.trim().length > 0 ? themeId.trim() : null;
+  if (spaceThemeOverride === normalized) return;
+  spaceThemeOverride = normalized;
+  if (typeof window === "undefined") return;
+  const effective = getEffectiveTheme();
+  applyTheme(effective.theme, {
+    suppressTransitions: true,
+    isSpaceOverride: effective.isSpaceOverride,
+  });
+  emitChange();
+}
+
+export function getSpaceThemeOverride(): string | null {
+  return spaceThemeOverride;
 }
 
 export function setAppearanceMode(nextAppearanceMode: ThemePreferenceMode): boolean {
@@ -635,7 +687,12 @@ function clearThemeHalves(): boolean {
 export function refreshTheme({ preservePreview = false } = {}): void {
   if (typeof window === "undefined") return;
   lastAppliedTheme = null;
-  applyTheme(getStored(), { suppressTransitions: true, preservePreview });
+  const effective = getEffectiveTheme();
+  applyTheme(effective.theme, {
+    suppressTransitions: true,
+    preservePreview,
+    isSpaceOverride: effective.isSpaceOverride,
+  });
   emitChange();
 }
 

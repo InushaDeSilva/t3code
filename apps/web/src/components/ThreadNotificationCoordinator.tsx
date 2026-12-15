@@ -46,6 +46,7 @@ import {
 } from "./ThreadNotificationCoordinator.logic";
 import { isThreadPoppedOut, isThreadPopoutFocused, revealThreadPopout } from "../threadPopoutStore";
 import { toastManager } from "./ui/toast";
+import { findSpaceById, resolveSpaceScope } from "@t3tools/client-runtime/state/spaces";
 import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
 import {
   buildSidebarProjectSnapshots,
@@ -371,7 +372,8 @@ export function startThreadNotifications(
         quiet:
           state.raw.latestRunStopRequested === true ||
           state.raw.latestRunQuiet === true ||
-          !inProjectScope(environmentId, state.thread),
+          // Keep pending approvals and user-input requests discoverable across Spaces.
+          (state.requestId === null && !inProjectScope(environmentId, state.thread)),
         snoozed: isSnoozedForNotification(state.thread, state.completedAt, now),
       });
     }
@@ -487,7 +489,8 @@ export function startThreadNotifications(
   };
 
   const syncProjectScope = () => {
-    const settings = selectProjectGroupingSettings(getClientSettings());
+    const clientSettings = getClientSettings();
+    const settings = selectProjectGroupingSettings(clientSettings);
     const groups = buildSidebarProjectSnapshots({
       projects: registry.get(environmentProjects.projectsAtom),
       settings,
@@ -495,16 +498,26 @@ export function startThreadNotifications(
       primaryEnvironmentId: registry.get(primaryEnvironmentIdAtom),
       resolveEnvironmentLabel: () => null,
     });
+    const uiState = useUiStateStore.getState();
+    const activeSpace = findSpaceById(clientSettings.spacesCache, uiState.activeSpaceId);
+    const spaceScope = activeSpace ? resolveSpaceScope(activeSpace, groups) : null;
     const scope = resolveSidebarProjectScope({
-      groups,
-      keys: useUiStateStore.getState().sidebarProjectScopeKeys,
+      groups: spaceScope
+        ? groups.filter((group) => spaceScope.projectScopeKeys.includes(group.projectKey))
+        : groups,
+      keys: uiState.sidebarProjectScopeKeys,
       settings,
     });
-    scopedProjectKeys = scope.scopedProjectKeys;
+    scopedProjectKeys = scope.scopedProjectKeys ?? spaceScope?.scopedProjectKeys ?? null;
     closeHiddenPending();
   };
   const unsubscribeProjectScope = useUiStateStore.subscribe((state, previous) => {
-    if (state.sidebarProjectScopeKeys !== previous.sidebarProjectScopeKeys) syncProjectScope();
+    if (
+      state.sidebarProjectScopeKeys !== previous.sidebarProjectScopeKeys ||
+      state.activeSpaceId !== previous.activeSpaceId
+    ) {
+      syncProjectScope();
+    }
   });
   const unsubscribeProjects = [
     registry.subscribe(environmentProjects.projectsAtom, syncProjectScope),

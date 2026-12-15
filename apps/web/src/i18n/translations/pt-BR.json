@@ -8413,7 +8413,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitação de alteração", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitação de alteração",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8422,7 +8426,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitações de alteração", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitações de alteração",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -13628,7 +13636,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quer mesclar em ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quer mesclar em ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Não foi possível salvar o acesso dos mantenedores",
   "0132728080519974": [
     "Falha ao copiar o link ",
@@ -15280,7 +15298,14 @@
   "90084d8fffa782d8": "Vinculado por você",
   "d7ed527e069220cf": "Criado a partir desta thread",
   "8f6d43742110dd63": "Vinculado pelo agente",
-  "a3d03da7c8b9912e": ["vinculado", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculado",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrado na pilha",
   "edd5611a96a67013": "Dispensado",
   "3d6039f3e56f6448": "Aguardando o estado do host",
@@ -15313,10 +15338,24 @@
   "5f029a6440de2840": "Itens vinculados indisponíveis",
   "f4c3f09d10b451b3": "O ambiente da thread não está disponível.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculado"], "other": [["count"], " vinculados"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculado"],
+        "other": [["count"], " vinculados"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " aberto"], "other": [["count"], " abertos"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " aberto"],
+        "other": [["count"], " abertos"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Acompanhando: o agente é ativado quando as verificações terminam, alguém comenta ou o branch entra em conflito",
   "15a560968264b0ed": "Abrir",
@@ -16005,7 +16044,16 @@
   "e05df18a60c4310e": "Política compartilhada",
   "1a242d5421628927": "Controla se o trabalho em segundo plano pode rodar depois que um intervalo inscrito dispara.",
   "77fdf9a4e5c0285d": "Atualiza o status dos branches remotos em segundo plano.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de saúde dos provedores",
   "bae66b38e31db722": "Atualiza a disponibilidade, as versões e o estado de autenticação dos provedores. As atualizações do catálogo de modelos seguem as verificações de atualização dos provedores.",
   "4105164e21ea3baf": "Monitor de energia do host",
@@ -23515,5 +23563,113 @@
   "a20c235845dc6f7e": "Ideias e status",
   "f98a3eced4876b0c": "Lazer e vida",
   "99787fcc8906b220": "Emoji",
-  "9f218771174cc38d": "Monograma"
+  "9f218771174cc38d": "Monograma",
+  "02eb2d6172a44df3": "Create space",
+  "06587ea54079bb34": "Spaces: Show All Projects",
+  "0d2dbbdd775bfc99": ["Sync spaces with ", ["environment"]],
+  "0d752733cb31558e": "Spaces list",
+  "0f0865cebfd2a7f5": "Manage spaces…",
+  "10892ced0c32bd24": ["No threads in ", ["space"], " yet"],
+  "10f37268f609c06f": [
+    ["count"],
+    " spaces configured. Manage names, projects, themes, and environment sync."
+  ],
+  "126c9a803707beac": ["Edit ", ["space"]],
+  "12dee95445e4675a": "No spaces yet. Create one to group related projects together.",
+  "14e3302897683a79": "Show scratch threads without a project when this space is active.",
+  "1f1f184280f9f015": "Space definitions sync with writable environments. Exclude shared or work-only servers to keep personal space names off them.",
+  "20529ca475e73f99": "Theme",
+  "216e31aa2e6a06b0": "Filter projects",
+  "23782e76626b2695": "New space…",
+  "242398d6b1e3b100": "Spaces: Next Space",
+  "246bb0a5e9f206f6": ["Unavailable theme (", ["theme"], ")"],
+  "2641e96ead74fb75": "Synced",
+  "270a52c96258a9a6": "Include “No project” threads",
+  "288464f1165ce745": "A space with this name already exists.",
+  "294bbbbeecfefb6c": ["Space: ", ["space"]],
+  "2b96295b9cecbc26": "Use color dot",
+  "2c8ba8180ab34349": "T3 Code Light",
+  "2e6befe8a97fb649": ["No projects in ", ["space"], " yet"],
+  "2eb9543d4d0ea10f": "Filter projects…",
+  "32b59751ff86af85": "Pending approval in another space",
+  "33c793a746820c7f": "Spaces: Switch Space",
+  "35ffb40da7df83d1": "Searching all projects",
+  "3a16e63273d7d383": "Projects",
+  "3a897f6eae0a2cec": "New space",
+  "3d4100a88648be13": [["count"], " selected"],
+  "414d6945247181e6": "Save filter as space…",
+  "41f15351cf357553": "Spaces",
+  "4d544a3c39bc5566": ["Delete ", ["space"]],
+  "5017251331b9ce58": "Choose icon…",
+  "5652a1853d2a2103": "Group projects into switchable workspaces synced across your connected devices.",
+  "57e9ae29e58cd698": "Remove from space",
+  "5c46a49040e096a0": [
+    "Delete ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "?"
+  ],
+  "60965b295a299c5d": "Organize projects into named workspaces. Deleting a space never deletes its projects, repositories, or threads.",
+  "61f951b40a54773d": "Space: All projects",
+  "6b9ef11f589e0f27": ["Move ", ["space"], " down"],
+  "76d46acc83497568": "Enter a name for this space.",
+  "7d094f66c766a989": ["Added to ", ["space"]],
+  "7da4961defbfff84": "Spaces: New Space",
+  "7e14a3773c63913d": "T3 Code Dark",
+  "7ea3ad69ede99b88": "Choose which spaces include this project.",
+  "80bc0cdfcb8545d5": "Hide icon picker",
+  "86a99c2fdac34df7": "Manage",
+  "881eabc47a4fd6df": [["space"], ": pending input in another space"],
+  "8a5e48122d064fe3": "Manage spaces",
+  "96e0615f91234944": "Color & icon",
+  "9eda62107551fc6d": "All projects",
+  "a0c651b3e0f13e02": "Space theme",
+  "a24f12014fe82342": ["Switch space (", ["space"], ")"],
+  "a5cf9841e1a205a1": "Space color",
+  "b2131dd20bafbc20": "Space only",
+  "b44135155c3e2073": "e.g. Work, Personal, Open source",
+  "bab518c9a59294ab": ["Move ", ["space"], " up"],
+  "bbf8c7edc79c0753": "Switch space",
+  "bdbd7fda4d60efee": "Search all",
+  "c18267dbcdcbaf19": ["All in ", ["space"]],
+  "c41afdb299041bac": "Inherit app theme",
+  "c698fce82f67b37b": "Delete space",
+  "cf67c1ab5ab1d651": [
+    "Unavailable theme (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "d12b7793bce996e4": "Spaces: Previous Space",
+  "d4bb517fc0cbd4e6": "Loading icons…",
+  "d5701a0b68312ca9": "Spaces: Assign Current Project to Space",
+  "d67b88513f5ba5be": "Edit space",
+  "de491e22da68e077": "Pending approval",
+  "e81052f34d844cf8": "Environment sync",
+  "e8f72c4d8e42ca8f": "Assign projects",
+  "e96ca2f2041ba64d": "Spaces: Manage Spaces",
+  "e9ed13f8515a1773": "Inherit app theme",
+  "ebea029280bdec20": ["Spaces for ", ["project"]],
+  "ecc6d3d8b3bd22af": "Group related projects into a switchable workspace. Spaces sync across your connected devices while each device keeps its own active space.",
+  "ed052d7338e41f3e": "Add to space",
+  "ef4348ea40e03c09": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " project"],
+        "other": [["count"], " projects"]
+      }
+    ],
+    " · Theme: ",
+    ["theme"]
+  ],
+  "f0b66125a0c448f5": ["Searching in ", ["space"]],
+  "f6fdf17edfb10c4a": ["No active threads in ", ["space"]],
+  "f77f75c0eae0614e": "This removes the space across your synced devices. All underlying projects, files, and threads remain intact under All projects.",
+  "fddec0833d5b27bd": "No projects added yet."
 }

@@ -74,12 +74,15 @@ import {
   FolderGit2Icon,
   FolderIcon,
   FolderPlusIcon,
+  LayersIcon,
   MessageSquareDashedIcon,
   LinkIcon,
   MessageSquareIcon,
   PaletteIcon,
+  PlusIcon,
   RotateCcwIcon,
   SettingsIcon,
+  SlidersHorizontalIcon,
   MonitorIcon,
   PinIcon,
   PinOffIcon,
@@ -143,6 +146,10 @@ import { useStartTriage } from "../hooks/useStartTriage";
 import { pickTriageEnvironment } from "../lib/triageTarget";
 import { useNewProject } from "../hooks/useNewProject";
 import { useSetEnvironmentPinned } from "../hooks/useEnvironmentPin";
+import { useActiveSpace, useSpacesActions } from "../hooks/useSpaces";
+import { useSpacesDialogStore } from "../spacesDialogStore";
+import { SpaceIcon } from "./sidebar/SpaceIcon";
+import { isProjectGroupInSpace, resolveSpaceScope } from "@t3tools/client-runtime/state/spaces";
 import { useOrderWhileOpen } from "../hooks/useOrderWhileOpen";
 import { reportProjectFailure, useProjectPin } from "../hooks/useProjectGroupUpdate";
 import {
@@ -731,11 +738,42 @@ function OpenCommandPaletteDialog(props: {
         : useComposerDraftStore.getState().getDraftSession(addProjectDraftId)?.group;
     return group ? handleNewThread(projectRef, { group }) : handleNewThread(projectRef);
   };
+  const { spaces, activeSpace } = useActiveSpace();
+  const { setActiveSpaceId, setProjectInSpace } = useSpacesActions();
+  const openCreateSpace = useSpacesDialogStore((store) => store.openCreateSpace);
+  const openManageSpaces = useSpacesDialogStore((store) => store.openManageSpaces);
   const openSyncedProject = async (
     projectRef: ScopedProjectRef,
     project: EnvironmentProject | null,
     projectOpen: ReturnType<typeof captureProjectOpen>,
   ): Promise<void> => {
+    if (activeSpace && project && !project.isScratch) {
+      const targetGroup = {
+        key: `${project.environmentId}:${project.id}`,
+        pinned: false,
+        archived: false,
+        isScratch: false,
+        representative: project,
+        memberProjectRefs: [projectRef],
+        memberProjects: [project],
+      };
+      if (!isProjectGroupInSpace(activeSpace, targetGroup)) {
+        const assignedSpace = activeSpace;
+        void setProjectInSpace(assignedSpace.id, targetGroup, true);
+        toastManager.add(
+          stackedThreadToast({
+            type: "info",
+            title: gt`Added to ${{ space: assignedSpace.name }}`,
+            actionProps: {
+              children: gt`Undo`,
+              onClick: () => {
+                void setProjectInSpace(assignedSpace.id, targetGroup, false);
+              },
+            },
+          }),
+        );
+      }
+    }
     if (!projectOpen.isCurrent()) return;
     if (project !== null && (await moveDraftToAddedProject(project, projectOpen.pathname))) return;
     if (router.latestLocation.pathname === projectOpen.pathname) {
@@ -748,14 +786,14 @@ function OpenCommandPaletteDialog(props: {
     projectOpen: ReturnType<typeof captureProjectOpen>,
   ): Promise<void> => {
     // Project defaults read the synced record, but a lagging shell must not strand the draft.
-    const project =
+    const syncedProject =
       addProjectDraftId === null
-        ? null
+        ? { ...created, environmentId: projectRef.environmentId }
         : ((await waitForProject(projectRef, 3_000).catch(() => null)) ?? {
             ...created,
             environmentId: projectRef.environmentId,
           });
-    await openSyncedProject(projectRef, project, projectOpen);
+    await openSyncedProject(projectRef, syncedProject, projectOpen);
   };
   const createNewProject = useNewProject();
   const cloneLookupGeneration = useRef(0);
@@ -769,10 +807,18 @@ function OpenCommandPaletteDialog(props: {
     defaultProjectRef,
     handleNewThread,
   });
-  const projectPickerEntries = buildSidebarProjectPickerEntries({
+  const rawProjectPickerEntries = buildSidebarProjectPickerEntries({
     groups: pickableProjectGroups(projectGroups),
     preferredProjectRef: contextualProjectRef,
   });
+  const projectPickerEntries = activeSpace
+    ? [
+        ...rawProjectPickerEntries.filter(({ group }) => isProjectGroupInSpace(activeSpace, group)),
+        ...rawProjectPickerEntries.filter(
+          ({ group }) => !isProjectGroupInSpace(activeSpace, group),
+        ),
+      ]
+    : rawProjectPickerEntries;
   const pickerProjects = projectPickerEntries.map(({ group, targetProject }) => ({
     ...targetProject,
     displayName: group.displayName,
@@ -1185,8 +1231,20 @@ function OpenCommandPaletteDialog(props: {
   const activeThreadValue = activeThread
     ? `thread:${activeThread.environmentId}:${activeThread.id}`
     : null;
+  const activeSpaceScope = activeSpace ? resolveSpaceScope(activeSpace, projectGroups) : null;
+  const threadProjectKeyByValue = new Map<string, string>(
+    threads.map((thread) => [
+      `thread:${thread.environmentId}:${thread.id}`,
+      `${thread.environmentId}:${thread.projectId}`,
+    ]),
+  );
   const recentThreadItems = allThreadItems
-    .filter((item) => item.value !== activeThreadValue)
+    .filter((item) => {
+      if (item.value === activeThreadValue) return false;
+      if (activeSpaceScope === null) return true;
+      const projectKey = threadProjectKeyByValue.get(item.value);
+      return projectKey !== undefined && activeSpaceScope.scopedProjectKeys.has(projectKey);
+    })
     .toSorted(
       (left, right) =>
         (right.threadSearch ? threadRecentUse(right.threadSearch) : 0) -
@@ -1622,6 +1680,156 @@ function OpenCommandPaletteDialog(props: {
       icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
       shortcutCommand: "chat.newWithoutProject",
       run: () => startScratchThread(scratchTargetEnvironmentId),
+    });
+  }
+
+  if (spaces.length > 0) {
+    actionItems.push({
+      kind: "submenu",
+      value: "action:switch-space",
+      searchTerms: ["space", "spaces", "workspace", "switch", "filter", "context"],
+      title: activeSpace ? gt`Switch space (${{ space: activeSpace.name }})` : gt`Switch space`,
+      icon: <LayersIcon className={ITEM_ICON_CLASS} />,
+      addonIcon: <LayersIcon className={ADDON_ICON_CLASS} />,
+      shortcutCommand: "spaces.switch",
+      groups: [
+        {
+          value: "spaces-list",
+          label: gt`Spaces`,
+          items: [
+            {
+              kind: "action",
+              value: "space:all",
+              searchTerms: ["all projects", "clear space", "everything"],
+              title: gt`All projects`,
+              icon:
+                activeSpace === null ? (
+                  <CheckIcon className={ITEM_ICON_CLASS} />
+                ) : (
+                  <LayersIcon className={ITEM_ICON_CLASS} />
+                ),
+              shortcutCommand: "spaces.all",
+              run: async () => {
+                setActiveSpaceId(null);
+              },
+            },
+            ...spaces.map((space) => ({
+              kind: "action" as const,
+              value: `space:select:${space.id}`,
+              searchTerms: ["space", space.name],
+              title: space.name,
+              icon:
+                activeSpace?.id === space.id ? (
+                  <CheckIcon className={ITEM_ICON_CLASS} />
+                ) : (
+                  <SpaceIcon icon={space.icon} color={space.color} className={ITEM_ICON_CLASS} />
+                ),
+              run: async () => {
+                setActiveSpaceId(space.id);
+              },
+            })),
+          ],
+        },
+        {
+          value: "spaces-manage",
+          label: gt`Manage`,
+          items: [
+            {
+              kind: "action",
+              value: "space:create-nested",
+              searchTerms: ["new space", "create space"],
+              title: gt`New space…`,
+              icon: <PlusIcon className={ITEM_ICON_CLASS} />,
+              shortcutCommand: "spaces.create",
+              run: async () => {
+                openCreateSpace();
+              },
+            },
+            {
+              kind: "action",
+              value: "space:manage-nested",
+              searchTerms: ["manage spaces", "edit spaces", "reorder spaces"],
+              title: gt`Manage spaces…`,
+              icon: <SlidersHorizontalIcon className={ITEM_ICON_CLASS} />,
+              shortcutCommand: "spaces.manage",
+              run: async () => {
+                openManageSpaces();
+              },
+            },
+          ],
+        },
+      ],
+    });
+  }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:new-space",
+    searchTerms: ["new space", "create space", "workspace", "group projects"],
+    title: gt`New space…`,
+    icon: <PlusIcon className={ITEM_ICON_CLASS} />,
+    shortcutCommand: "spaces.create",
+    run: async () => {
+      openCreateSpace();
+    },
+  });
+
+  if (spaces.length > 0) {
+    actionItems.push({
+      kind: "action",
+      value: "action:manage-spaces",
+      searchTerms: ["manage spaces", "spaces", "edit spaces", "delete space", "reorder spaces"],
+      title: gt`Manage spaces…`,
+      icon: <SlidersHorizontalIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: "spaces.manage",
+      run: async () => {
+        openManageSpaces();
+      },
+    });
+  }
+
+  const activeSpaceProjectGroup = contextualProjectRef
+    ? (projectGroups.find((group) =>
+        group.memberProjectRefs.some(
+          (ref) =>
+            ref.environmentId === contextualProjectRef.environmentId &&
+            ref.projectId === contextualProjectRef.projectId,
+        ),
+      ) ?? null)
+    : null;
+  if (activeSpaceProjectGroup && !activeSpaceProjectGroup.isScratch && spaces.length > 0) {
+    actionItems.push({
+      kind: "submenu",
+      value: "action:assign-current-project-space",
+      searchTerms: ["space", "assign", "add project to space", activeSpaceProjectGroup.displayName],
+      title: gt`Spaces for ${{ project: activeSpaceProjectGroup.displayName }}`,
+      icon: <LayersIcon className={ITEM_ICON_CLASS} />,
+      addonIcon: <LayersIcon className={ADDON_ICON_CLASS} />,
+      shortcutCommand: "spaces.toggleCurrentProject",
+      groups: [
+        {
+          value: "project-spaces",
+          label: gt`Spaces`,
+          items: spaces.map((space) => {
+            const member = isProjectGroupInSpace(space, activeSpaceProjectGroup);
+            return {
+              kind: "action" as const,
+              value: `project-space:${space.id}`,
+              searchTerms: [space.name, activeSpaceProjectGroup.displayName],
+              title: space.name,
+              description: member ? gt`Remove from space` : gt`Add to space`,
+              icon: member ? (
+                <CheckIcon className={ITEM_ICON_CLASS} />
+              ) : (
+                <SpaceIcon icon={space.icon} color={space.color} className={ITEM_ICON_CLASS} />
+              ),
+              run: async () => {
+                void setProjectInSpace(space.id, activeSpaceProjectGroup, !member);
+              },
+            };
+          }),
+        },
+      ],
     });
   }
 

@@ -4,6 +4,8 @@ import { T, useGT } from "gt-react";
 import { FolderOpenIcon, FolderPlusIcon, LayersIcon } from "lucide-react";
 
 import { openCommandPalette } from "../../commandPaletteBus";
+import { useSpaces } from "../../hooks/useSpaces";
+import { useSpacesDialogStore } from "../../spacesDialogStore";
 import { PageEmptyState } from "../PageEmptyState";
 import { Button } from "../ui/button";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
@@ -75,6 +77,7 @@ export function ProjectsSettings() {
               </Button>
             </PageEmptyState>
             <ImportProjectsSection />
+            <SpacesSettingsSection />
             {projectScopeMenuGroups(groups, value).length > 0 ? (
               <SettingsSection title={gt`Your projects`} variant="plain">
                 <SettingsScopeNotice inline target="project" />
@@ -89,6 +92,35 @@ export function ProjectsSettings() {
 }
 
 /** Environment-wide, so it follows each page state's own content. */
+function SpacesSettingsSection() {
+  const gt = useGT();
+  const spaces = useSpaces();
+  const openManageSpaces = useSpacesDialogStore((store) => store.openManageSpaces);
+  const openCreateSpace = useSpacesDialogStore((store) => store.openCreateSpace);
+  return (
+    <SettingsSection title={gt`Spaces`} hideTitle>
+      <SettingsRow
+        title={gt`Spaces`}
+        description={
+          spaces.length === 0
+            ? gt`Group projects into switchable workspaces synced across your connected devices.`
+            : gt`${{ count: spaces.length }} spaces configured. Manage names, projects, themes, and environment sync.`
+        }
+        control={
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => (spaces.length === 0 ? openCreateSpace() : openManageSpaces())}
+          >
+            <LayersIcon />
+            {spaces.length === 0 ? <T>New space</T> : <T>Manage spaces</T>}
+          </Button>
+        }
+      />
+    </SettingsSection>
+  );
+}
+
 function ImportProjectsSection() {
   const gt = useGT();
   const { environment } = useSettingsScope();

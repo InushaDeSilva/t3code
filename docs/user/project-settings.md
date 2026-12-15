@@ -16,6 +16,7 @@ Use the **"Applying settings for …"** selector at the top of Settings (web/des
 
 - **Pin**: Pinned projects sort first in project pickers, the command palette, the sidebar filter, and mobile (`mod+shift+p` on a highlighted row, or **Settings → Projects**).
 - **Archive**: Archive finished projects in **Settings → Projects** (mobile: **Settings → Projects → Organize**). Archived projects leave pickers while keeping their threads, settings, and files; unarchive anytime from Settings.
+- **Spaces**: Assign any project to one or more [Spaces](./thread-sidebar.md#spaces) from its **Settings → Projects** page or from the Space editor.
 - Pinning or archiving a project that exists on multiple machines requires all of those machines to be connected.
 
 ## Project icons and multi-repo projects

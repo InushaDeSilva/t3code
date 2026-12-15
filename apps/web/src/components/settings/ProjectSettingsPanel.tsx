@@ -15,7 +15,11 @@ import {
   type ProjectGroupUpdate,
 } from "../../hooks/useProjectGroupUpdate";
 import { Navigate, useLocation, useNavigate } from "@tanstack/react-router";
-import { InfoIcon, Trash2Icon } from "lucide-react";
+import { InfoIcon, LayersIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { isProjectGroupInSpace } from "@t3tools/client-runtime/state/spaces";
+import { useSpaces, useSpacesActions } from "../../hooks/useSpaces";
+import { useSpacesDialogStore } from "../../spacesDialogStore";
+import { SpaceIcon } from "../sidebar/SpaceIcon";
 import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
 import { T, useGT, useMessages, plural, part } from "gt-react";
 
@@ -275,6 +279,9 @@ function ProjectDetail({
   const gt = useGT();
   const navigate = useNavigate({ from: "/settings" });
   const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const spaces = useSpaces();
+  const { setProjectInSpace } = useSpacesActions();
+  const openCreateSpace = useSpacesDialogStore((store) => store.openCreateSpace);
   const { environments } = useEnvironments();
   const environmentById = new Map(
     environments.map((environment) => [environment.environmentId, environment]),
@@ -665,6 +672,43 @@ function ProjectDetail({
                     }
                     aria-label={gt`Pin project`}
                   />
+                }
+              />
+              <SettingsRow
+                title={gt`Spaces`}
+                description={gt`Choose which spaces include this project.`}
+                control={
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    {spaces.map((space) => {
+                      const assigned = isProjectGroupInSpace(space, group);
+                      return (
+                        <Button
+                          key={space.id}
+                          type="button"
+                          size="xs"
+                          variant={assigned ? "default" : "outline"}
+                          aria-pressed={assigned}
+                          onClick={() => void setProjectInSpace(space.id, group, !assigned)}
+                        >
+                          <SpaceIcon icon={space.icon} color={space.color} className="size-3.5" />
+                          <span>{space.name}</span>
+                        </Button>
+                      );
+                    })}
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      onClick={() => openCreateSpace({ initialProjectKeys: [group.projectKey] })}
+                    >
+                      {spaces.length === 0 ? (
+                        <LayersIcon className="size-3.5" />
+                      ) : (
+                        <PlusIcon className="size-3.5" />
+                      )}
+                      <T>New space</T>
+                    </Button>
+                  </div>
                 }
               />
               <SettingsRow

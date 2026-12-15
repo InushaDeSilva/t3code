@@ -57,6 +57,12 @@ import {
   type HomeProjectScope,
 } from "@t3tools/client-runtime/state/home-project-scopes";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
+import {
+  findSpaceById,
+  listOrderedSpaces,
+  reconcileSpacesAcrossEnvironments,
+  resolveSpaceScope,
+} from "@t3tools/client-runtime/state/spaces";
 import { createThreadRowProviderInstanceResolver } from "@t3tools/client-runtime/state/thread-provider-instance";
 import {
   MOBILE_DEFAULT_STORED_LAYOUT,
@@ -64,6 +70,7 @@ import {
   withoutSidebarRowItem,
 } from "@t3tools/client-runtime/thread-row-layout";
 import {
+  DEFAULT_SPACES_DOCUMENT,
   type EnvironmentId,
   type EnvironmentMachineKind,
   type ProjectId,
@@ -105,6 +112,7 @@ import { beginNewChat, selectNewChatProject } from "../../state/newChat.ts";
 import { preferencesAtom, readPreferences, savePreferences } from "../../state/preferences.ts";
 import {
   environmentOperateScopesAtom,
+  environmentServerConfigsAtom,
   threadShellSyncAtom,
   threadListEnvironmentsAtom,
   useDeadlinePassed,
@@ -582,6 +590,7 @@ function ChatsContent() {
   const projects = useAtomValue(environmentProjects.projectsAtom);
   const workspaceState = useAtomValue(workspaceStateAtom);
   const environments = useAtomValue(workspaceConnections.environmentsAtom);
+  const serverConfigs = useAtomValue(environmentServerConfigsAtom);
   const listEnvironments = useAtomValue(threadListEnvironmentsAtom);
   const operateScopes = useAtomValue(environmentOperateScopesAtom);
   const preferences = useAtomValue(preferencesAtom);
@@ -615,8 +624,23 @@ function ChatsContent() {
     )
       ? savedFilters.environmentId
       : "all";
+  const syncedSpacesDoc = useMemo(
+    () =>
+      reconcileSpacesAcrossEnvironments({
+        localDoc: DEFAULT_SPACES_DOCUMENT,
+        environmentDocs: [...serverConfigs.entries()].map(([environmentId, config]) => ({
+          environmentId,
+          doc: config.settings.spaces,
+          writable: false,
+        })),
+      }).mergedDoc,
+    [serverConfigs],
+  );
+  const spaces = useMemo(() => listOrderedSpaces(syncedSpacesDoc), [syncedSpacesDoc]);
+  const activeSpace = findSpaceById(syncedSpacesDoc, savedFilters.spaceId);
+  const spaceFilter = activeSpace?.id ?? "all";
   const projectGroupingMode = preferences.projectGroupingMode;
-  const projectScopes = useMemo(
+  const allProjectScopes = useMemo(
     () =>
       buildHomeProjectScopes(
         {
@@ -628,6 +652,11 @@ function ChatsContent() {
       ),
     [projects, environmentFilter, projectGroupingMode, m],
   );
+  const activeSpaceScope = useMemo(
+    () => (activeSpace ? resolveSpaceScope(activeSpace, allProjectScopes) : null),
+    [activeSpace, allProjectScopes],
+  );
+  const projectScopes = activeSpaceScope ? activeSpaceScope.projectGroups : allProjectScopes;
   const projectOptions = useMemo(
     () =>
       pickableProjectGroups(
@@ -645,7 +674,11 @@ function ChatsContent() {
     projectGroupingMode,
   });
   const projectFilter = projectScope?.key ?? "all";
-  const projectRefs = projectScope?.projectRefs ?? null;
+  const projectRefs =
+    projectScope?.projectRefs ??
+    (activeSpaceScope
+      ? activeSpaceScope.projectGroups.flatMap((scope) => scope.projectRefs)
+      : null);
   const saveFilters = useCallback(
     (patch: Partial<typeof savedFilters>) =>
       void savePreferences({
@@ -689,6 +722,19 @@ function ChatsContent() {
   const machineByEnvironmentId = listEnvironments.machineByEnvironmentId;
   const { chipGroups, chipsKey } = useMemo(() => {
     const chipGroups = [
+      ...(spaces.length > 0
+        ? [
+            filterGroup(
+              m(msg({ context: "filter menu heading" })`Space`),
+              [
+                { value: "all", label: m(msg("All projects")) },
+                ...spaces.map((space) => ({ value: space.id, label: space.name })),
+              ],
+              spaceFilter,
+              (value) => saveFilters({ spaceId: value === "all" ? null : value, projectKey: null }),
+            ),
+          ]
+        : []),
       filterGroup(
         m(msg({ context: "filter menu heading" })`Environment`),
         [
@@ -724,6 +770,8 @@ function ChatsContent() {
     projectFilter,
     projectOptions,
     saveFilters,
+    spaceFilter,
+    spaces,
   ]);
   const listChips = useMemo(
     (): ReadonlyArray<FilterGroup | ChipButton> =>
@@ -782,7 +830,7 @@ function ChatsContent() {
 
   const [settledVisibleCount, setSettledVisibleCount] = useState(THREAD_LIST_SETTLED_INITIAL_COUNT);
   const [selection, setSelection] = useState<ThreadSelectionState>(IDLE_THREAD_SELECTION);
-  const settledResetKey = `${environmentFilter}:${projectFilter}:${searchQuery}`;
+  const settledResetKey = `${spaceFilter}:${environmentFilter}:${projectFilter}:${searchQuery}`;
   const [lastSettledResetKey, setLastSettledResetKey] = useState(settledResetKey);
   const resetSelection = lastSettledResetKey !== settledResetKey;
   if (resetSelection) {

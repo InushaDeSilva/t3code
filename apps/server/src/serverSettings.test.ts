@@ -2550,3 +2550,81 @@ it.effect("publishes edits made before the restored settings watch is registered
     }).pipe(Effect.provide(settingsLayer));
   }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );
+
+it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings spaces", (it) => {
+  it.effect("CRDT-merges concurrent spaces patches and broadcasts to subscribers", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const service = yield* ServerSettingsModule.ServerSettingsService;
+        yield* service.start;
+        const changes = yield* service.subscribeChanges;
+
+        yield* service.updateSettings({
+          spaces: {
+            spaces: [
+              {
+                id: "work",
+                name: "Work",
+                icon: null,
+                color: "blue",
+                theme: null,
+                order: 0,
+                includeNoProject: false,
+                memberships: [
+                  { projectKey: "repo:github.com/acme/api", present: true, updatedAt: 100 },
+                ],
+                createdAt: 100,
+                updatedAt: 100,
+              },
+            ],
+            tombstones: [],
+          },
+        });
+
+        const firstBroadcast = Option.getOrThrow(yield* changes.pipe(Stream.runHead));
+        assert.equal(firstBroadcast.spaces.spaces.length, 1);
+
+        // Second device sends a stale snapshot adding a second project and renaming Work.
+        const merged = yield* service.updateSettings({
+          spaces: {
+            spaces: [
+              {
+                id: "work",
+                name: "Work HQ",
+                icon: null,
+                color: "blue",
+                theme: null,
+                order: 0,
+                includeNoProject: false,
+                memberships: [
+                  { projectKey: "repo:github.com/acme/web", present: true, updatedAt: 120 },
+                ],
+                createdAt: 100,
+                updatedAt: 150,
+              },
+            ],
+            tombstones: [],
+          },
+        });
+
+        const work = merged.spaces.spaces.find((space) => space.id === "work");
+        assert.isDefined(work);
+        assert.equal(work?.name, "Work HQ");
+        assert.deepEqual(
+          work?.memberships.map((entry) => entry.projectKey),
+          ["repo:github.com/acme/api", "repo:github.com/acme/web"],
+        );
+
+        // Deletion tombstone wins over older device updates.
+        const afterDelete = yield* service.updateSettings({
+          spaces: {
+            spaces: [],
+            tombstones: [{ id: "work", deletedAt: 200 }],
+          },
+        });
+        assert.equal(afterDelete.spaces.spaces.length, 0);
+        assert.equal(afterDelete.spaces.tombstones.length, 1);
+      }).pipe(Effect.provide(layerServerSettings())),
+    ),
+  );
+});
