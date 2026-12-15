@@ -39,7 +39,7 @@ import { Button } from "./ui/button";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 import { ProviderInstanceIcon } from "./chat/ProviderInstanceIcon";
 import { Input } from "./ui/input";
-import { branchName, commitGraph } from "./BranchActivity.logic";
+import { branchName, commitGraph, laneColor } from "./BranchActivity.logic";
 
 interface Target {
   environmentId: EnvironmentId;
@@ -168,6 +168,8 @@ export default function BranchActivityDialog(
   );
 }
 
+type BranchFocus = { ref: string; color: number };
+
 function Machine({
   target,
   showAgents,
@@ -187,7 +189,7 @@ function Machine({
 }) {
   const { environmentId, cwd, projectId } = target;
 
-  const [focus, setFocus] = useState<string | null>(null);
+  const [focus, setFocus] = useState<BranchFocus | null>(null);
   const [search, setSearch] = useState("");
   const [pending, setPending] = useState(false);
   const gt = useGT();
@@ -201,7 +203,7 @@ function Machine({
           input: {
             cwd,
             ...(showAgents && projectId ? { projectId } : {}),
-            ...(focus ? { focus } : {}),
+            ...(focus ? { focus: focus.ref } : {}),
           },
         })
       : null,
@@ -294,28 +296,6 @@ function Machine({
   );
 }
 
-// Separate neighboring lanes by hue without using the warning or error palette.
-const colors = [
-  "#4486dc",
-  "#9369d0",
-  "#209889",
-  "#6879d9",
-  "#298fb4",
-  "#9166ac",
-  "#309d76",
-  "#567ec0",
-  "#8c76d8",
-  "#299da5",
-  "#5571c8",
-  "#519574",
-  "#7971b6",
-  "#388ac7",
-];
-const tints = [88, 64, 98, 76];
-function laneColor(index: number) {
-  const tint = tints[Math.floor(index / colors.length) % tints.length];
-  return `color-mix(in srgb, ${colors[index % colors.length]} ${tint}%, var(--foreground))`;
-}
 const rowHeight = 56;
 const y = (i: number) => rowHeight * i + rowHeight / 2;
 
@@ -334,8 +314,8 @@ function Repository({
   data: BranchActivity;
   showAgents: boolean;
   environmentId: EnvironmentId;
-  focus: string | null;
-  setFocus: (ref: string | null) => void;
+  focus: BranchFocus | null;
+  setFocus: (selection: BranchFocus | null) => void;
   search: string;
   setSearch: (value: string) => void;
   pending: boolean;
@@ -345,7 +325,8 @@ function Repository({
   const gt = useGT();
   const config = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   const providers = new Map(Object.entries(config?.settings.providerInstances ?? {}));
-  const graph = commitGraph(data.commits, data.refs);
+  const selected = data.refs.find((tip) => tip.ref === focus?.ref);
+  const graph = commitGraph(data.commits, data.refs, selected ? focus?.color : 0);
   const narrow = useMediaQuery("max-sm");
   const spacing = narrow
     ? Math.max(3, Math.min(18, Math.floor(150 / graph.width)))
@@ -366,7 +347,6 @@ function Repository({
     names.push(branchName(tip.ref));
     refsBySha.set(tip.sha, names);
   }
-  const selected = data.refs.find((tip) => tip.ref === focus);
   const refs = data.refs.filter(
     (tip) =>
       (!pending || tip.merged === false) &&
@@ -451,7 +431,7 @@ function Repository({
                   {...trace(color)}
                   type="button"
                   aria-pressed={selected === tip}
-                  onClick={() => setFocus(selected === tip ? null : tip.ref)}
+                  onClick={() => setFocus(selected === tip ? null : { ref: tip.ref, color })}
                   className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm motion-safe:transition-colors motion-safe:duration-150 hover:bg-foreground/5 aria-pressed:bg-foreground/10"
                 >
                   <Icon
