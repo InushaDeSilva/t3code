@@ -333,8 +333,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
 
 export const SidebarChromeFooter = memo(function SidebarChromeFooter({
   isElectron,
+  spaceRail,
 }: {
   isElectron: boolean;
+  spaceRail: boolean;
 }) {
   return (
     <SidebarFooter className="@container">
@@ -343,7 +345,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
       </div>
-      <div className={cn(isElectron && "drag-region")}>
+      <div className={cn(isElectron && "drag-region", spaceRail && "pl-9")}>
         <SidebarUtilityMenu />
       </div>
     </SidebarFooter>

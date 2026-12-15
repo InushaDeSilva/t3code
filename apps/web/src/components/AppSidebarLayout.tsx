@@ -543,7 +543,10 @@ export function AppSidebarLayout({
   );
   const windowControlsInsetStyle = (
     isMacosDesktop && !isWindowFullscreen
-      ? { "--workspace-controls-left": MACOS_TRAFFIC_LIGHTS_LEFT_INSET }
+      ? {
+          "--workspace-controls-left": MACOS_TRAFFIC_LIGHTS_LEFT_INSET,
+          "--sidebar-window-controls-height": "var(--workspace-topbar-height)",
+        }
       : {}
   ) as CSSProperties;
   const sidebarProviderStyle = {

@@ -1697,6 +1697,61 @@ html[data-theme-id="t3-chat"] [data-app-sidebar] {
   }
 }
 
+/* Keep the shell's single toggle (and its focus) when the Spaces rail replaces
+   the title bar. The footer reserves the first button position for it. */
+[data-sidebar-state="expanded"]:has([data-space-rail]) > [data-sidebar-control] {
+  top: auto;
+  bottom: var(--sidebar-content-inset);
+  left: var(--sidebar-content-inset);
+  height: var(--workspace-titlebar-control-size);
+
+  [data-sidebar="trigger"] {
+    color: var(--contrast-sidebar-muted-foreground);
+    --control-icon-color: currentColor;
+
+    &:hover {
+      background-color: var(--contrast-sidebar-row-hover);
+      color: var(--contrast-sidebar-foreground);
+    }
+  }
+}
+
+[data-app-sidebar]:has([data-space-rail]) > [data-slot="sidebar-inner"]::before {
+  content: "";
+  flex: none;
+  height: var(--sidebar-window-controls-height, 0px);
+  -webkit-app-region: drag;
+}
+
+/* Ink glass uses an in-app backdrop so web and desktop render alike.
+   Leave custom palettes and reduced-transparency surfaces intact. */
+@media not (prefers-reduced-transparency: reduce) {
+  html:not([data-theme-id]) [data-app-sidebar]:has([data-space-rail]) {
+    @variant dark {
+      background:
+        radial-gradient(ellipse 85% 48% at 0% 12%, #94d6e0, transparent 86%),
+        radial-gradient(ellipse 85% 44% at 104% 62%, #faac73, transparent 92%),
+        linear-gradient(
+          151deg,
+          #185c87 2%,
+          #36598c 28%,
+          #59629e 42%,
+          #c27b97 58%,
+          #a46586 62%,
+          #324965 63%,
+          #112c42 73%,
+          #0e1c2f 99%
+        );
+      background-clip: padding-box;
+
+      > [data-slot="sidebar-inner"] {
+        background-color: rgb(5 8 13 / 82%);
+        backdrop-filter: blur(19px) saturate(1.12);
+      }
+    }
+  }
+}
+
 /* Recompute contrast wherever a subtree owns its own semantic color palette. */
 :root,
 [data-app-sidebar] {

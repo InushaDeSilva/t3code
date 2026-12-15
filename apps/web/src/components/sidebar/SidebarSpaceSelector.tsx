@@ -1,11 +1,15 @@
 import type { Space } from "@t3tools/contracts";
 import { countSpaceProjects } from "@t3tools/client-runtime/state/spaces";
+import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
   CheckIcon,
   ChevronDownIcon,
   EllipsisIcon,
+  HouseIcon,
   LayoutGridIcon,
   LayersIcon,
   PencilIcon,
@@ -14,6 +18,8 @@ import {
 } from "lucide-react";
 
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
+import { isElectron } from "~/env";
+import { navigateHistory, useCanNavigateHistory } from "~/navigationHistory";
 import { useSpacesDialogStore } from "~/spacesDialogStore";
 import { textDirection } from "~/textDirection";
 import { deriveProjectIdentity } from "~/projectIdentity";
@@ -118,7 +124,10 @@ function SpaceRail({
 }: SidebarSpaceSelectorProps & { readonly children: ReactNode }) {
   const gt = useGT();
   return (
-    <div className="flex w-12 shrink-0 flex-col border-r border-sidebar-border @min-[15.5rem]:w-16">
+    <div
+      data-space-rail=""
+      className="flex w-12 shrink-0 flex-col border-r border-sidebar-border @min-[15.5rem]:w-16"
+    >
       <div
         role="group"
         aria-label={gt`Spaces`}
@@ -152,6 +161,24 @@ export function SidebarSpaceSelector(props: SidebarSpaceSelectorProps) {
   return rail ? <SpaceRail {...props}>{menu}</SpaceRail> : menu;
 }
 
+function HistoryMenuItems() {
+  const gt = useGT();
+  const canGoBack = useCanNavigateHistory("back");
+  const canGoForward = useCanNavigateHistory("forward");
+  return (
+    <>
+      <MenuItem disabled={!canGoBack} onClick={() => navigateHistory("back")}>
+        <ArrowLeftIcon />
+        <MenuItemLabel>{gt`Go back`}</MenuItemLabel>
+      </MenuItem>
+      <MenuItem disabled={!canGoForward} onClick={() => navigateHistory("forward")}>
+        <ArrowRightIcon />
+        <MenuItemLabel>{gt`Go forward`}</MenuItemLabel>
+      </MenuItem>
+    </>
+  );
+}
+
 function SpaceMenu({
   rail,
   spaces,
@@ -162,6 +189,7 @@ function SpaceMenu({
   onSelectSpace,
 }: SidebarSpaceSelectorProps) {
   const gt = useGT();
+  const navigate = useNavigate();
   const open = useSpacesDialogStore((store) => store.switcherOpen);
   const setOpen = useSpacesDialogStore((store) => store.setSwitcherOpen);
   const openCreateSpace = useSpacesDialogStore((store) => store.openCreateSpace);
@@ -299,6 +327,16 @@ function SpaceMenu({
               <T>Manage spaces</T>
             </MenuItemLabel>
           </MenuItem>
+          {rail && (
+            <>
+              <MenuSeparator />
+              <MenuItem onClick={() => void navigate({ to: "/" })}>
+                <HouseIcon />
+                <MenuItemLabel>{gt`T3 Code home`}</MenuItemLabel>
+              </MenuItem>
+              {isElectron && <HistoryMenuItems />}
+            </>
+          )}
         </MenuPopup>
       </Menu>
     </div>
