@@ -278,6 +278,7 @@ import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import { SidebarSpaceSelector } from "./sidebar/SidebarSpaceSelector";
 import { useActiveSpace, useSpacesActions } from "../hooks/useSpaces";
+import { useSpaceRail } from "../hooks/useSpaceRail";
 import { useSpacesDialogStore } from "../spacesDialogStore";
 import {
   isProjectGroupInSpace,
@@ -1106,6 +1107,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const persistedProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
   const setPersistedProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);
   const { spaces, activeSpaceId, activeSpace } = useActiveSpace();
+  const [spaceRail] = useSpaceRail();
+  const showSpaceRail = spaceRail && !isMobile && spaces.length > 0;
   const { setActiveSpaceId, setProjectInSpace } = useSpacesActions();
   const openCreateSpace = useSpacesDialogStore((store) => store.openCreateSpace);
   const openEditSpace = useSpacesDialogStore((store) => store.openEditSpace);
@@ -3719,11 +3722,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     }
   }
 
+  const spaceSelector = (
+    <SidebarSpaceSelector
+      rail={showSpaceRail}
+      spaces={spaces}
+      activeSpace={effectiveActiveSpace}
+      allProjectGroups={projectGroups}
+      attentionSpaceIds={attentionSpaceIds}
+      hasOtherSpaceAttention={hasOtherSpaceAttention}
+      onSelectSpace={selectSpace}
+    />
+  );
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
       <SidebarContent
         ref={sidebarContentRef}
+        rail={showSpaceRail ? spaceSelector : null}
         className={cn(
           "min-h-full",
           // dnd-kit scrolls by the labels that open above the lifted row; a short list must have that room.
@@ -3736,14 +3751,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         )}
         fixedHeader={
           <SidebarGroup className="z-[1]">
-            <SidebarSpaceSelector
-              spaces={spaces}
-              activeSpace={effectiveActiveSpace}
-              allProjectGroups={projectGroups}
-              attentionSpaceIds={attentionSpaceIds}
-              hasOtherSpaceAttention={hasOtherSpaceAttention}
-              onSelectSpace={selectSpace}
-            />
+            {!showSpaceRail && spaceSelector}
             <SidebarThreadHeader
               hasProjects={projectGroups.length > 0}
               projectScope={

@@ -439,6 +439,12 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "space-rail",
+    title: msg("Vertical Spaces bar"),
+    to: "/settings/appearance",
+    searchTerms: [msg("sidebar spaces rail dropdown switcher")],
+  },
+  {
     id: "effort-display",
     title: msg("Effort display"),
     to: "/settings/appearance",

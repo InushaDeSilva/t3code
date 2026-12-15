@@ -815,11 +815,13 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
 function SidebarContent({
   className,
   fixedHeader,
+  rail,
   ...props
 }: React.ComponentProps<"div"> & {
   fixedHeader?: React.ReactNode;
+  rail?: React.ReactNode;
 }) {
-  return (
+  const content = (
     <>
       {fixedHeader ? <div className="w-full shrink-0">{fixedHeader}</div> : null}
       <ScrollArea
@@ -844,6 +846,13 @@ function SidebarContent({
         />
       </ScrollArea>
     </>
+  );
+  if (!rail) return content;
+  return (
+    <div className="@container flex min-h-0 flex-1">
+      {rail}
+      <div className="flex min-w-0 flex-1 flex-col">{content}</div>
+    </div>
   );
 }
 

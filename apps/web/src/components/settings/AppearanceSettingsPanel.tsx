@@ -21,6 +21,7 @@ import {
   useEnvironmentStageLabel,
 } from "../SidebarStageBackdrop";
 import { useCustomThemes } from "../../hooks/useCustomThemes";
+import { useSpaceRail } from "../../hooks/useSpaceRail";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
 import { useTheme } from "../../hooks/useTheme";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
@@ -108,6 +109,8 @@ export function AppearanceSettingsPanel() {
   const gt = useGT();
   const m = useMessages();
   const customThemes = useCustomThemes();
+  const [spaceRail, setSpaceRail] = useSpaceRail();
+  const spaceRailSetting = searchableSetting("space-rail");
   const [isImportThemeOpen, setIsImportThemeOpen] = useState(false);
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
@@ -344,6 +347,18 @@ export function AppearanceSettingsPanel() {
         />
         <ThreadDetailsItemsRow />
         <SidebarRowLayoutRow />
+        <SettingsRow
+          {...spaceRailSetting}
+          devicePreference
+          description={gt`Show Spaces beside the thread list for one-click switching. Small screens keep the dropdown.`}
+          control={
+            <Switch
+              checked={spaceRail}
+              onCheckedChange={setSpaceRail}
+              aria-label={spaceRailSetting.title}
+            />
+          }
+        />
         <SettingsRow
           {...searchableSetting("effort-display")}
           description={gt`Show reasoning effort in the composer as its name, such as High, or as bars.`}
