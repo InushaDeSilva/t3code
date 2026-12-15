@@ -1,4 +1,49 @@
-import type { BranchActivity } from "@t3tools/contracts";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { BranchActivity, EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { normalizeProjectPathForComparison } from "@t3tools/shared/path";
+
+// A running thread belongs to its checkout, not every commit it has made.
+export function workingBranches(
+  data: BranchActivity,
+  threads: readonly EnvironmentThreadShell[],
+  environmentId: EnvironmentId,
+  projectId: ProjectId | undefined,
+  workspaceRoot: string | undefined,
+) {
+  const result = new Map<string, EnvironmentThreadShell[]>();
+  if (!threads.length) return result;
+  const paths = new Map(
+    data.worktrees.map((tree) => [normalizeProjectPathForComparison(tree.path), tree]),
+  );
+  for (const thread of threads) {
+    if (
+      thread.environmentId !== environmentId ||
+      thread.runtime?.status !== "running" ||
+      thread.archivedAt ||
+      thread.deletedAt ||
+      thread.hasPendingApprovals ||
+      thread.hasPendingUserInput ||
+      thread.pendingSubagentRequest ||
+      thread.blockedOnThreadWait
+    )
+      continue;
+    const local = thread.projectId === projectId && workspaceRoot;
+    const path = thread.worktreePath ?? local;
+    const tree = path ? paths.get(normalizeProjectPathForComparison(path)) : undefined;
+    // Prefer Git's current checkout over a stale branch name. A pinned repository
+    // must not inherit a same-named branch from its owning project.
+    const ref = tree
+      ? tree.changes && tree.ref
+      : local && thread.branch
+        ? `refs/heads/${thread.branch}`
+        : null;
+    if (!ref) continue;
+    const group = result.get(ref);
+    if (group) group.push(thread);
+    else result.set(ref, [thread]);
+  }
+  return result;
+}
 
 export function branchName(ref: string) {
   return ref.replace(/^refs\/(heads|remotes)\//, "");
@@ -141,6 +186,7 @@ export function positionHistory(
   selected: BranchActivity["refs"][number] | undefined,
   showAgents: boolean,
   mobile: boolean,
+  working?: ReturnType<typeof workingBranches>,
 ) {
   // The card header connects to the working copy, or directly to a clean tip.
   // Keep the commit and its outgoing edges below any uncommitted work.
@@ -148,6 +194,7 @@ export function positionHistory(
   const positions = rows.map(({ commit, tips, changes, folded }) => {
     const tip =
       tips.find((t) => t === selected) ??
+      tips.find((t) => working?.has(t.ref)) ??
       tips.find((t) => changes.some((tree) => tree.ref === t.ref)) ??
       tips[0];
     const agent = showAgents ? commit.agent : null;
@@ -155,9 +202,10 @@ export function positionHistory(
     const branchY = top + 24;
     const workY = branchY + (mobile && tip ? 34 : 0);
     const commitY = workY + (changes.length ? 40 : 0);
-    const cardHeight = tip && !mobile && (agent || tips.length > 1) ? 78 : 48;
+    const active = tip && working?.get(tip.ref);
+    const cardHeight = tip && !mobile && (active || agent || tips.length > 1) ? 78 : 48;
     height += folded ? 40 : Math.max(cardHeight, commitY - top + 40);
-    return { branchY, workY, commitY, tip, agent };
+    return { branchY, workY, commitY, tip, agent, active };
   });
   return { positions, height };
 }

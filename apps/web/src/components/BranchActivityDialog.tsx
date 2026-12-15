@@ -36,7 +36,12 @@ import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { resolveThreadOpenRoute } from "~/lib/sideChatPane";
-import { readThreadShell, useProjects, useQuietThreadShell } from "~/state/entities";
+import {
+  readThreadShell,
+  useProjects,
+  useQuietThreadShell,
+  useQuietThreadShells,
+} from "~/state/entities";
 import { useEnvironmentIdentities, useConnectedEnvironmentIds } from "~/state/environments";
 import { useEnvironmentScope } from "~/state/session";
 import { useEnvironmentQuery } from "~/state/query";
@@ -56,6 +61,7 @@ import {
   commitGraph,
   historyRows,
   positionHistory,
+  workingBranches,
   laneColor,
 } from "./BranchActivity.logic";
 
@@ -349,7 +355,7 @@ function Machine({
             <Repository
               data={data}
               attribution={attribution}
-              environmentId={environmentId}
+              target={target}
               focus={focus}
               setFocus={setFocus}
               search={search}
@@ -431,7 +437,7 @@ function WorkingChanges({ worktrees }: { worktrees: BranchActivity["worktrees"] 
     <Popover>
       <PopoverTrigger render={<Button size="compact" variant="ghost" />}>
         <FolderGit2Icon />
-        {gt`Worktrees`}
+        <span className="max-sm:sr-only">{gt`Worktrees`}</span>
         <span className="text-warning-foreground">{trees.length}</span>
         <ChevronDownIcon />
       </PopoverTrigger>
@@ -460,10 +466,23 @@ function WorkingChanges({ worktrees }: { worktrees: BranchActivity["worktrees"] 
   );
 }
 
+function WorkingDot() {
+  const gt = useGT();
+  return (
+    <span
+      role="img"
+      aria-label={gt`Working`}
+      className="relative flex size-2 shrink-0 rounded-full bg-success"
+    >
+      <span className="absolute -inset-1 rounded-full bg-success/60 blur-sm motion-safe:animate-pulse" />
+    </span>
+  );
+}
+
 function Repository({
   data,
   attribution,
-  environmentId,
+  target,
   focus,
   setFocus,
   search,
@@ -474,7 +493,7 @@ function Repository({
 }: {
   data: BranchActivity;
   attribution: Attribution;
-  environmentId: EnvironmentId;
+  target: Target;
   focus: BranchFocus | null;
   setFocus: (selection: BranchFocus | null) => void;
   search: string;
@@ -484,6 +503,22 @@ function Repository({
   openThread: OpenThread;
 }) {
   const gt = useGT();
+  const { environmentId, projectId, cwd } = target;
+  const projects = useProjects();
+  const project = projects.find((p) => p.environmentId === environmentId && p.id === projectId);
+  const threads = useQuietThreadShells(false, attribution !== "people");
+  const working = workingBranches(
+    data,
+    threads,
+    environmentId,
+    projectId,
+    project?.workspaceRoot === cwd || project?.repositoryIdentity?.rootPath === cwd
+      ? project.workspaceRoot
+      : undefined,
+  );
+  const workers = Array.from(working, ([ref, group]) =>
+    group.map((thread) => ({ ref, thread })),
+  ).flat();
   const config = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   const providers = new Map(Object.entries(config?.settings.providerInstances ?? {}));
   const selected = data.refs.find((tip) => tip.ref === focus?.ref);
@@ -527,7 +562,13 @@ function Repository({
       (!pending || !data.base || tip.merged === false) &&
       branchName(tip.ref).toLowerCase().includes(search.trim().toLowerCase()),
   );
-  const { positions, height } = positionHistory(rows, selected, attribution !== "people", mobile);
+  const { positions, height } = positionHistory(
+    rows,
+    selected,
+    attribution !== "people",
+    mobile,
+    working,
+  );
   const labelWidth = mobile ? "0px" : small ? "29%" : "clamp(16rem, 26%, 23rem)";
   const toggle = () => {
     setHighlight(null);
@@ -609,6 +650,7 @@ function Repository({
                       <span className="sr-only">{name}</span>
                       <MiddleTruncate value={name} aria-hidden showTitle={false} tail={8} />
                     </SharedTooltipTrigger>
+                    {working.has(tip.ref) && <WorkingDot />}
                     {!remote && !tip.upstream && (
                       <span className="text-3xs text-muted-foreground">{gt`No upstream`}</span>
                     )}
@@ -650,8 +692,53 @@ function Repository({
             }}
           >
             <PullRequestGlyph.merged />
-            <T>Unmerged</T>
+            <span className="max-sm:sr-only">
+              <T>Unmerged</T>
+            </span>
           </Button>
+        )}
+        {workers.length > 0 && (
+          <Popover>
+            <PopoverTrigger render={<Button size="compact" variant="ghost" />}>
+              <WorkingDot />
+              <span aria-hidden>{gt`Working`}</span>
+              <span className="tabular-nums">{workers.length}</span>
+              <ChevronDownIcon />
+            </PopoverTrigger>
+            <PopoverPopup width="md" padding="compact">
+              <div className="max-h-72 overflow-y-auto">
+                {workers.map(({ ref, thread }) => {
+                  const instance = thread.runtime?.providerInstanceId ?? thread.providerInstanceId;
+                  const provider = providers.get(instance);
+                  return (
+                    <button
+                      type="button"
+                      key={thread.id}
+                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-foreground/5 focus-visible:ring-1 focus-visible:ring-inset"
+                      onClick={() => openThread({ environmentId, threadId: thread.id })}
+                    >
+                      {provider ? (
+                        <ProviderInstanceIcon
+                          driverKind={provider.driver}
+                          displayName={provider.displayName || instance}
+                          size="compact"
+                          showBadge={false}
+                        />
+                      ) : (
+                        <BotIcon className="size-4 shrink-0" />
+                      )}
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate text-sm">{thread.title}</span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {provider?.displayName || instance} · {branchName(ref)}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </PopoverPopup>
+          </Popover>
         )}
         <WorkingChanges worktrees={data.worktrees} />
         <span
@@ -724,7 +811,7 @@ function Repository({
               );
             })}
             {graph.nodes.map((node, i) => {
-              const { tip, commitY, workY, branchY, agent } = positions[i]!;
+              const { tip, commitY, workY, branchY, agent, active } = positions[i]!;
               const { commit, changes, folded } = rows[i]!;
               const color = laneColor(node.color);
               const cx = x(node.lane);
@@ -747,6 +834,16 @@ function Repository({
                       stroke={color}
                       strokeOpacity=".48"
                       fill="none"
+                    />
+                  )}
+                  {active && (
+                    <circle
+                      cx={workX}
+                      cy={workY}
+                      r={dense ? radius + 3 : changes.length ? 10 : 18}
+                      fill={color}
+                      fillOpacity=".32"
+                      className="motion-safe:animate-pulse"
                     />
                   )}
                   {changes.length > 0 && (
@@ -834,7 +931,7 @@ function Repository({
             })}
           </svg>
           {rows.map(({ commit, changes, tips, folded }, i) => {
-            const { tip, branchY, workY, commitY, agent } = positions[i]!;
+            const { tip, branchY, workY, commitY, agent, active } = positions[i]!;
             const node = graph.nodes[i]!;
             const color = laneColor(node.color);
             const left = `calc(${labelWidth} + ${width}px)`;
@@ -847,19 +944,33 @@ function Repository({
             const Icon = remote ? CloudIcon : GitBranchIcon;
             const name = tip ? branchName(tip.ref) : "";
             const other = tips.find((t) => t !== tip);
-            const link = agent && (
+            const worker = active?.[0];
+            const instance = worker?.runtime?.providerInstanceId ?? worker?.providerInstanceId;
+            const workerName = instance && (providers.get(instance)?.displayName || instance);
+            const linked = worker ? { threadId: worker.id, title: worker.title } : agent;
+            const link = linked && (
               <SharedTooltipTrigger
-                label={agent.title}
+                label={linked.title}
                 render={
                   <button
                     type="button"
                     className="flex h-7 min-w-0 cursor-pointer items-center gap-2 truncate rounded px-2 text-xs text-foreground/75 hover:bg-foreground/5 hover:text-foreground focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
-                    onClick={() => openThread({ environmentId, threadId: agent.threadId })}
+                    onClick={() => openThread({ environmentId, threadId: linked.threadId })}
                   />
                 }
               >
-                <MessageSquareIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="truncate">{agent.title}</span>
+                {worker ? (
+                  <WorkingDot />
+                ) : (
+                  <MessageSquareIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                )}
+                <span className="truncate">{linked.title}</span>
+                {worker && (
+                  <span className="ml-auto max-w-[45%] shrink-0 truncate text-2xs font-medium text-success-foreground">
+                    {workerName}
+                    {active && active.length > 1 && ` +${active.length - 1}`}
+                  </span>
+                )}
               </SharedTooltipTrigger>
             );
             if (folded)
@@ -893,7 +1004,7 @@ function Repository({
                       type="button"
                       onClick={() => choose(tip.ref, node.color)}
                       aria-pressed={tip === selected}
-                      aria-label={`${remote ? gt`Remote` : gt`Local`} ${name}`}
+                      aria-label={`${remote ? gt`Remote` : gt`Local`} ${name}${mobile && worker ? ` · ${gt`Working`} · ${worker.title}` : ""}`}
                       className="flex h-[30px] w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-left font-mono text-xs -outline-offset-2 transition-[filter] hover:brightness-125 focus-visible:outline-2 aria-pressed:ring-1 aria-pressed:ring-inset"
                       style={{
                         backgroundColor: `color-mix(in srgb, ${color} 19%, transparent)`,
@@ -904,7 +1015,15 @@ function Repository({
                       <span className="flex min-w-0 flex-1">
                         <MiddleTruncate value={name} tail={9} />
                       </span>
-                      {other && (mobile || agent) && <span>+{tips.length - 1}</span>}
+                      {mobile && worker && (
+                        <>
+                          <WorkingDot />
+                          <span className="max-w-[35%] truncate font-sans text-2xs text-success-foreground">
+                            {workerName}
+                          </span>
+                        </>
+                      )}
+                      {other && (mobile || linked) && <span>+{tips.length - 1}</span>}
                       {tip.merged === false && (
                         <span
                           role="img"
