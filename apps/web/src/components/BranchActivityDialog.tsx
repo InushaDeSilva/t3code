@@ -245,7 +245,7 @@ function Machine({
               <>
                 {data.base && <span>{gt`${{ count: unmerged }} unmerged`}</span>}
                 <span
-                  className={dirty ? "text-warning-foreground" : "text-muted-foreground"}
+                  className={dirty ? "text-info-foreground" : "text-muted-foreground"}
                 >{gt`${{ count: dirty }} dirty`}</span>
                 {!!unavailable && <span>{gt`${{ count: unavailable }} unavailable`}</span>}
               </>
@@ -294,22 +294,22 @@ function Machine({
   );
 }
 
-// Interleave cool and warm hues, then vary the tint on each pass through the palette.
+// Separate neighboring lanes by hue without using the warning or error palette.
 const colors = [
-  "#3985dd",
-  "#ab64d9",
-  "#229d85",
-  "#d78232",
-  "#6877b2",
-  "#719633",
-  "#ba6651",
-  "#328ba3",
-  "#9972ae",
-  "#479560",
-  "#b29434",
-  "#5981b2",
-  "#af735b",
-  "#448d83",
+  "#4486dc",
+  "#9369d0",
+  "#209889",
+  "#6879d9",
+  "#298fb4",
+  "#9166ac",
+  "#309d76",
+  "#567ec0",
+  "#8c76d8",
+  "#299da5",
+  "#5571c8",
+  "#519574",
+  "#7971b6",
+  "#388ac7",
 ];
 const tints = [88, 64, 98, 76];
 function laneColor(index: number) {
@@ -378,10 +378,10 @@ function Repository({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {trees.length > 0 && (
-        <div className="max-h-24 shrink-0 overflow-y-auto border-b bg-warning/5 px-5 py-2 text-xs">
+        <div className="max-h-24 shrink-0 overflow-y-auto border-b bg-info/5 px-5 py-2 text-xs">
           {trees.map((tree) => (
             <div key={tree.path} className="flex items-center gap-3 py-1">
-              <FilesIcon className="size-3.5 shrink-0 text-warning-foreground" />
+              <FilesIcon className="size-3.5 shrink-0 text-info-foreground" />
               <span className="max-w-1/3 truncate font-mono">
                 {tree.ref ? branchName(tree.ref) : tree.sha.slice(0, 8)}
               </span>
@@ -391,7 +391,7 @@ function Repository({
               >
                 {tree.path}
               </SharedTooltipTrigger>
-              <span className="font-medium text-warning-foreground">
+              <span className="font-medium text-foreground/75">
                 {tree.changes
                   ? [
                       tree.changes.staged && gt`Staged`,
@@ -472,7 +472,7 @@ function Repository({
                     <span
                       role="img"
                       aria-label={gt`Unmerged`}
-                      className="size-1.5 shrink-0 rounded-full bg-warning"
+                      className="size-1.5 shrink-0 rounded-full bg-info"
                     />
                   )}
                 </button>

@@ -136,6 +136,43 @@ function layer(input: {
 }
 
 describe("ReviewService", () => {
+  it.effect("reports pending changes before the first commit without inventing a base", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const workspaceRoot = yield* fs.makeTempDirectoryScoped({ prefix: "t3-unborn-" });
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-unborn-state-" });
+      yield* Effect.gen(function* () {
+        const git = yield* GitVcsDriver.GitVcsDriver;
+        const run = (...args: string[]) =>
+          git.execute({ cwd: workspaceRoot, operation: "test.graph", args });
+        yield* run("init", "-b", "trunk");
+        yield* fs.writeFileString(`${workspaceRoot}/tracked.txt`, "staged");
+        yield* run("add", "tracked.txt");
+        yield* fs.writeFileString(`${workspaceRoot}/tracked.txt`, "also changed");
+        yield* fs.writeFileString(`${workspaceRoot}/new file.txt`, "untracked");
+      }).pipe(
+        Effect.provide(
+          GitVcsDriver.layer.pipe(
+            Layer.provide(ServerConfig.layerTest(workspaceRoot, baseDir)),
+            Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+          ),
+        ),
+      );
+      const activity = yield* Effect.gen(function* () {
+        const service = yield* ReviewService.ReviewService;
+        return yield* service.branchActivity({ cwd: workspaceRoot });
+      }).pipe(Effect.provide(layer({ workspaceRoot, baseDir })));
+      assert.strictEqual(activity.base, null);
+      assert.deepStrictEqual(activity.refs, []);
+      assert.deepStrictEqual(activity.commits, []);
+      assert.deepStrictEqual(activity.worktrees[0]?.changes, {
+        staged: true,
+        unstaged: true,
+        untracked: true,
+        truncated: false,
+      });
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
   it.effect(
     "compares local and remote tips to the remote default and keeps both merge parents",
     () =>
@@ -204,6 +241,14 @@ describe("ReviewService", () => {
           const agent = fallback.commits.find((c) => c.sha === agentCommit.sha)?.agent;
           assert.strictEqual(agent?.model, "requested");
           assert.strictEqual(agent?.modelSource, "requested");
+          // A matching SHA in a failed command is not evidence that the agent committed it.
+          yield* sql`UPDATE orchestration_v2_projection_turn_items
+            SET payload_json = json_set(payload_json, '$.exitCode', 1) WHERE turn_item_id = 'item'`;
+          const failed = yield* service.branchActivity({
+            cwd: workspaceRoot,
+            projectId: ProjectId.make("project-0"),
+          });
+          assert.strictEqual(failed.commits.find((c) => c.sha === agentCommit.sha)?.agent, null);
           assert.strictEqual(result.commits[0]?.agent, null);
           assert.strictEqual(result.base, "refs/remotes/origin/trunk");
           assert.strictEqual(result.refs.length, 3);
