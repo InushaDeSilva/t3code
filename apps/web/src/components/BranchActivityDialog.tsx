@@ -96,11 +96,11 @@ export default function BranchActivityDialog(
     local.find((p) => p.repositoryIdentity?.rootPath === props.cwd);
   const readFiles = useEnvironmentScope(props.environmentId, AuthFilesystemReadScope);
   const readThreads = useEnvironmentScope(props.environmentId, AuthOrchestrationReadScope);
-  // Pinned folders and linked worktrees may belong to another repository.
-  // Share the first machine's cached query when the path has no project identity.
   const projectId = atRoot?.id ?? owner?.id;
+  // An exact workspace can lack Git metadata. Share the first machine's query in that case.
+  const knownKey = atRoot?.repositoryIdentity?.canonicalKey;
   const checkout = useEnvironmentQuery(
-    !atRoot && connected.includes(props.environmentId) && readFiles && readThreads
+    !knownKey && connected.includes(props.environmentId) && readFiles && readThreads
       ? reviewEnvironment.branchActivity({
           environmentId: props.environmentId,
           input: {
@@ -111,7 +111,7 @@ export default function BranchActivityDialog(
       : null,
     useMessages(),
   );
-  const key = atRoot?.repositoryIdentity?.canonicalKey ?? checkout.data?.repositoryKey;
+  const key = knownKey ?? checkout.data?.repositoryKey;
   const current =
     atRoot ?? (key ? local.find((p) => p.repositoryIdentity?.canonicalKey === key) : undefined);
   const targets: Target[] = [{ environmentId: props.environmentId, projectId, cwd: props.cwd }];
