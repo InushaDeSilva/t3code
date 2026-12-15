@@ -174,7 +174,8 @@ export function SpaceEditorDialog({
         color,
         theme: resolvedTheme,
         includeNoProject,
-        allGroups: allProjectGroups,
+        // Only the groups shown as checkboxes; hidden (archived) members must stay untouched.
+        allGroups: pickableProjects,
         selectedGroupKeys,
       });
     } else {

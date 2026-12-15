@@ -1532,6 +1532,7 @@ describe("sidebar spaces filtering", () => {
             color: "blue",
             theme: null,
             order: 0,
+            orderUpdatedAt: 0,
             includeNoProject: false,
             memberships: [
               {
@@ -1550,6 +1551,7 @@ describe("sidebar spaces filtering", () => {
             color: "green",
             theme: null,
             order: 1,
+            orderUpdatedAt: 0,
             includeNoProject: false,
             memberships: [],
             createdAt: 110,

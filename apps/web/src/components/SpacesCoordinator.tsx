@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import { mergeSpacesDocuments, type EnvironmentId } from "@t3tools/contracts";
 import { findSpaceById } from "@t3tools/client-runtime/state/spaces";
 
 import { pushSpacesDocumentToEnvironments, useSpacesSyncSnapshot } from "../hooks/useSpaces";
@@ -20,9 +20,10 @@ export function SpacesCoordinator() {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- persists reconciled server Spaces into the client persistence layer
   useEffect(() => {
     if (!hydrated || !shouldUpdateLocal) return;
+    // Merge rather than replace: a local edit may have landed since this render.
     void persistClientSettingsUpdate((current) => ({
       ...current,
-      spacesCache: mergedDoc,
+      spacesCache: mergeSpacesDocuments(current.spacesCache, mergedDoc, Date.now()),
     }));
   }, [hydrated, shouldUpdateLocal, mergedDoc]);
 

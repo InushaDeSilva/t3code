@@ -28,12 +28,16 @@ import {
 
 type Theme = ThemePreference;
 type ThemeSnapshot = {
+  /** Stored global preference; a Space theme override never appears here, so writers can't persist it. */
   theme: Theme;
   resolvedTheme: ThemeAppearance;
   systemDark: boolean;
   followSystem: boolean;
   appearanceMode: ThemePreferenceMode;
   themeHalves: ThemeHalves | null;
+  /** On-screen theme, including an active Space override. Read-only: never write these back. */
+  renderedTheme: Theme;
+  renderedThemeHalves: ThemeHalves | null;
 };
 
 type DesktopThemeBridge = Pick<DesktopBridge, "setTheme">;
@@ -47,6 +51,8 @@ const DEFAULT_THEME_SNAPSHOT: ThemeSnapshot = {
   followSystem: true,
   appearanceMode: "system",
   themeHalves: null,
+  renderedTheme: "system",
+  renderedThemeHalves: null,
 };
 
 export function readThemeHalves(): ThemeHalves | null {
@@ -127,7 +133,10 @@ let listeners: Array<() => void> = [];
 let lastSnapshot: ThemeSnapshot | null = null;
 let snapshotStale = true;
 let lastDesktopTheme: "light" | "dark" | "system" | null = null;
-let lastAppliedTheme: Omit<ThemeSnapshot, "resolvedTheme"> | null = null;
+let lastAppliedTheme: Pick<
+  ThemeSnapshot,
+  "theme" | "systemDark" | "followSystem" | "appearanceMode" | "themeHalves"
+> | null = null;
 let themeStorageReadFailure: ThemeStorageError | null = null;
 let spaceThemeOverride: string | null = null;
 
@@ -427,32 +436,50 @@ function getSnapshot(): ThemeSnapshot {
   // Cache localStorage reads until signalled; useTheme calls this every render.
   if (!snapshotStale && lastSnapshot) return lastSnapshot;
   snapshotStale = false;
-  const { theme, isSpaceOverride } = getEffectiveTheme();
-  const appearanceMode = effectiveAppearanceMode(theme, isSpaceOverride);
+  const theme = getStored();
+  const appearanceMode = readAppearanceModePreference(theme);
   const followSystem = appearanceMode === "system";
-  const systemDark = followSystem ? getSystemDark() : false;
-  const themeHalves = isSpaceOverride ? null : readStoredThemeHalves();
+  const themeHalves = readStoredThemeHalves();
+  const { theme: renderedTheme, isSpaceOverride } = getEffectiveTheme();
+  const renderedAppearanceMode = isSpaceOverride
+    ? effectiveAppearanceMode(renderedTheme, true)
+    : appearanceMode;
+  const renderedFollowSystem = renderedAppearanceMode === "system";
+  const renderedThemeHalves = isSpaceOverride ? null : themeHalves;
+  const systemDark = renderedFollowSystem ? getSystemDark() : false;
 
   const resolvedTheme = resolveThemeAppearance(
-    theme,
+    renderedTheme,
     systemDark,
-    followSystem,
-    appearanceMode,
-    themeHalves,
+    renderedFollowSystem,
+    renderedAppearanceMode,
+    renderedThemeHalves,
   );
   if (
     lastSnapshot &&
     lastSnapshot.theme === theme &&
+    lastSnapshot.renderedTheme === renderedTheme &&
     lastSnapshot.resolvedTheme === resolvedTheme &&
     lastSnapshot.systemDark === systemDark &&
     lastSnapshot.followSystem === followSystem &&
     lastSnapshot.appearanceMode === appearanceMode &&
-    themeHalvesSignature(lastSnapshot.themeHalves) === themeHalvesSignature(themeHalves)
+    themeHalvesSignature(lastSnapshot.themeHalves) === themeHalvesSignature(themeHalves) &&
+    themeHalvesSignature(lastSnapshot.renderedThemeHalves) ===
+      themeHalvesSignature(renderedThemeHalves)
   ) {
     return lastSnapshot;
   }
 
-  lastSnapshot = { theme, resolvedTheme, systemDark, followSystem, appearanceMode, themeHalves };
+  lastSnapshot = {
+    theme,
+    resolvedTheme,
+    systemDark,
+    followSystem,
+    appearanceMode,
+    themeHalves,
+    renderedTheme,
+    renderedThemeHalves,
+  };
   return lastSnapshot;
 }
 
@@ -627,7 +654,11 @@ export function setAppearanceMode(nextAppearanceMode: ThemePreferenceMode): bool
     return false;
   }
   themeStorageReadFailure = null;
-  applyTheme(getStored(), { suppressTransitions: true });
+  const effective = getEffectiveTheme();
+  applyTheme(effective.theme, {
+    suppressTransitions: true,
+    isSpaceOverride: effective.isSpaceOverride,
+  });
   emitChange();
   return true;
 }
@@ -657,7 +688,11 @@ function setThemeHalf(appearance: ThemeAppearance, themeId: string | null): bool
     });
     return false;
   }
-  applyTheme(getStored(), { suppressTransitions: true });
+  const effective = getEffectiveTheme();
+  applyTheme(effective.theme, {
+    suppressTransitions: true,
+    isSpaceOverride: effective.isSpaceOverride,
+  });
   emitChange();
   return true;
 }
@@ -679,7 +714,11 @@ function clearThemeHalves(): boolean {
     });
     return false;
   }
-  applyTheme(getStored(), { suppressTransitions: true });
+  const effective = getEffectiveTheme();
+  applyTheme(effective.theme, {
+    suppressTransitions: true,
+    isSpaceOverride: effective.isSpaceOverride,
+  });
   emitChange();
   return true;
 }
@@ -722,5 +761,7 @@ export function useTheme() {
     appearanceMode: snapshot.appearanceMode,
     resolvedTheme,
     themeHalves: snapshot.themeHalves,
+    renderedTheme: snapshot.renderedTheme,
+    renderedThemeHalves: snapshot.renderedThemeHalves,
   } as const;
 }

@@ -32,7 +32,7 @@ function resolveActiveThemeColors(
 }
 
 export function useHtmlRenderTheme() {
-  const { theme, resolvedTheme, themeHalves } = useTheme();
+  const { renderedTheme: theme, resolvedTheme, renderedThemeHalves: themeHalves } = useTheme();
   // Custom and published palettes can be edited in place, under an unchanged preference.
   const colors = useSyncExternalStore(
     subscribeToCustomThemes,

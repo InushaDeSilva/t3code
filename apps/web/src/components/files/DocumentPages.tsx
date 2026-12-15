@@ -96,7 +96,7 @@ export default function DocumentPages(props: {
   readonly details?: string;
 }) {
   const gt = useGT();
-  const { theme, resolvedTheme, themeHalves } = useTheme();
+  const { renderedTheme: theme, resolvedTheme, renderedThemeHalves: themeHalves } = useTheme();
   const [colors, setColors] = useState(documentColors);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Read the host DOM's applied theme tokens so the sandboxed document receives the current palette.
   useEffect(() => {

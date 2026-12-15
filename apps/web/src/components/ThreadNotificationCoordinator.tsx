@@ -92,8 +92,17 @@ export function startThreadNotifications(
   const watched = new Map<EnvironmentId, WatchedEnvironment>();
   let notificationSequence = 0;
   let scopedProjectKeys: ReadonlySet<string> | null = null;
-  const inProjectScope = (environmentId: EnvironmentId, thread: EnvironmentThreadShell) =>
-    scopedProjectKeys === null || scopedProjectKeys.has(`${environmentId}:${thread.projectId}`);
+  // The sidebar project filter alone, without the active Space.
+  let filterScopedProjectKeys: ReadonlySet<string> | null = null;
+  // Approvals and input requests must reach the user from any Space; only the explicit
+  // project filter silences them.
+  const inNotificationScope = (
+    environmentId: EnvironmentId,
+    state: { readonly thread: EnvironmentThreadShell; readonly requestId: string | null },
+  ) => {
+    const keys = state.requestId !== null ? filterScopedProjectKeys : scopedProjectKeys;
+    return keys === null || keys.has(`${environmentId}:${state.thread.projectId}`);
+  };
 
   const visitedAtMs = (thread: EnvironmentThreadShell) =>
     thread.lastVisitedAt ? Date.parse(thread.lastVisitedAt) : Number.NEGATIVE_INFINITY;
@@ -159,7 +168,7 @@ export function startThreadNotifications(
       return (
         hidden.has(key) ||
         (live !== null && !live.has(key)) ||
-        (scopedProjectKeys !== null && (!state || !inProjectScope(ref.environmentId, state.thread)))
+        (scopedProjectKeys !== null && (!state || !inNotificationScope(ref.environmentId, state)))
       );
     };
     closeToasts(shouldClose);
@@ -184,7 +193,7 @@ export function startThreadNotifications(
   ) => {
     const { thread, status } = state;
     if (
-      !inProjectScope(environmentId, thread) ||
+      !inNotificationScope(environmentId, state) ||
       registry
         .get(environmentThreadShells.hiddenThreadKeysAtom)
         .has(threadKey({ environmentId, threadId: thread.id }))
@@ -372,8 +381,7 @@ export function startThreadNotifications(
         quiet:
           state.raw.latestRunStopRequested === true ||
           state.raw.latestRunQuiet === true ||
-          // Keep pending approvals and user-input requests discoverable across Spaces.
-          (state.requestId === null && !inProjectScope(environmentId, state.thread)),
+          !inNotificationScope(environmentId, state),
         snoozed: isSnoozedForNotification(state.thread, state.completedAt, now),
       });
     }
@@ -508,6 +516,7 @@ export function startThreadNotifications(
       keys: uiState.sidebarProjectScopeKeys,
       settings,
     });
+    filterScopedProjectKeys = scope.scopedProjectKeys;
     scopedProjectKeys = scope.scopedProjectKeys ?? spaceScope?.scopedProjectKeys ?? null;
     closeHiddenPending();
   };

@@ -66,7 +66,7 @@ export function ManageSpacesDialog({
   };
   const { spaces, environmentStatuses } = useSpacesSyncSnapshot();
   const allProjectGroups = useSidebarProjectGroups();
-  const { reorderSpaces, deleteSpace, setEnvironmentSyncExcluded } = useSpacesActions();
+  const { reorderSpaces, deleteSpace, setEnvironmentSyncEnabled } = useSpacesActions();
   const openCreateSpace = useSpacesDialogStore((store) => store.openCreateSpace);
   const openEditSpace = useSpacesDialogStore((store) => store.openEditSpace);
   const [pendingDelete, setPendingDelete] = useState<Space | null>(null);
@@ -220,8 +220,9 @@ export function ManageSpacesDialog({
                     </h3>
                     <p className="text-xs text-muted-foreground">
                       <T>
-                        Space definitions sync with writable environments. Exclude shared or
-                        work-only servers to keep personal space names off them.
+                        Spaces are saved on this device’s environment. Turn on sync for other
+                        environments you own. Anyone with access to a synced environment can see its
+                        space names and project lists.
                       </T>
                     </p>
                   </div>
@@ -235,7 +236,7 @@ export function ManageSpacesDialog({
                           <span className="truncate text-xs font-medium">{status.label}</span>
                           <Badge size="sm" variant="secondary">
                             {status.excluded ? (
-                              <T>Excluded</T>
+                              <T>Not synced</T>
                             ) : !status.connected ? (
                               <T>Offline</T>
                             ) : !status.writable ? (
@@ -249,8 +250,9 @@ export function ManageSpacesDialog({
                           size="sm"
                           aria-label={gt`Sync spaces with ${{ environment: status.label }}`}
                           checked={!status.excluded}
+                          disabled={status.primary}
                           onCheckedChange={(checked) =>
-                            void setEnvironmentSyncExcluded(status.environmentId, !checked)
+                            void setEnvironmentSyncEnabled(status.environmentId, checked)
                           }
                         />
                       </li>

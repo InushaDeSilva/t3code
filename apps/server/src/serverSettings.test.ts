@@ -2569,6 +2569,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings 
                 color: "blue",
                 theme: null,
                 order: 0,
+                orderUpdatedAt: 0,
                 includeNoProject: false,
                 memberships: [
                   { projectKey: "repo:github.com/acme/api", present: true, updatedAt: 100 },
@@ -2595,6 +2596,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings 
                 color: "blue",
                 theme: null,
                 order: 0,
+                orderUpdatedAt: 0,
                 includeNoProject: false,
                 memberships: [
                   { projectKey: "repo:github.com/acme/web", present: true, updatedAt: 120 },

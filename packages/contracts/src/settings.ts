@@ -435,7 +435,9 @@ export const ClientSettingsSchema = Schema.Struct({
   spacesCache: SpacesDocument.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SPACES_DOCUMENT)),
   ),
-  spacesSyncExcludedEnvironmentIds: Schema.Array(EnvironmentId).pipe(
+  // Space definitions name projects and repositories, so environments other than the primary
+  // one receive them only after the user opts in.
+  spacesSyncEnvironmentIds: Schema.Array(EnvironmentId).pipe(
     Schema.withDecodingDefault(Effect.succeed([] as ReadonlyArray<EnvironmentId>)),
   ),
   notificationMode: NotificationMode.pipe(

@@ -29,7 +29,7 @@ import { AsyncResult } from "effect/reactivity";
 
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentIdsKey } from "../state/environmentAtomList";
-import { useEnvironments } from "../state/environments";
+import { useEnvironments, usePrimaryEnvironmentId } from "../state/environments";
 import { serverEnvironment } from "../state/server";
 import { environmentSessionStatesAtom, readEnvironmentScope } from "../state/session";
 import { useUiStateStore } from "../uiStateStore";
@@ -41,6 +41,7 @@ export interface SpaceEnvironmentSyncStatus {
   readonly label: string;
   readonly connected: boolean;
   readonly writable: boolean;
+  readonly primary: boolean;
   readonly excluded: boolean;
   readonly doc: SpacesDocument;
 }
@@ -59,11 +60,20 @@ export function useSpacesSyncSnapshot(): {
     rawLocalDoc && Array.isArray(rawLocalDoc.spaces) && Array.isArray(rawLocalDoc.tombstones)
       ? rawLocalDoc
       : DEFAULT_SPACES_DOCUMENT;
-  const excludedList = useClientSettings((settings) => settings?.spacesSyncExcludedEnvironmentIds);
-  const excludedEnvironmentIds = new Set<EnvironmentId>(
-    Array.isArray(excludedList) ? excludedList : [],
+  const optedInList = useClientSettings((settings) => settings?.spacesSyncEnvironmentIds);
+  const optedInEnvironmentIds = new Set<EnvironmentId>(
+    Array.isArray(optedInList) ? optedInList : [],
   );
+  const primaryEnvironmentId = usePrimaryEnvironmentId();
   const { environments } = useEnvironments();
+  const excludedEnvironmentIds = new Set<EnvironmentId>(
+    environments
+      .map((env) => env.environmentId)
+      .filter(
+        (environmentId) =>
+          environmentId !== primaryEnvironmentId && !optedInEnvironmentIds.has(environmentId),
+      ),
+  );
   const connectedEnvs = environments.filter(supportsSharedSettingsSync);
   const connectedIds = connectedEnvs.map((env) => env.environmentId);
   const sessionResults = useAtomValue(
@@ -88,6 +98,7 @@ export function useSpacesSyncSnapshot(): {
       label: env.label,
       connected,
       writable: connected && (writableByEnvId.get(env.environmentId) ?? false),
+      primary: env.environmentId === primaryEnvironmentId,
       excluded: excludedEnvironmentIds.has(env.environmentId),
       doc: env.serverConfig?.settings.spaces ?? DEFAULT_SPACES_DOCUMENT,
     };
@@ -160,11 +171,13 @@ export function useSpacesActions() {
     updater: (doc: SpacesDocument, now: number) => SpacesDocument,
   ): Promise<SpacesDocument> => {
     const now = Date.now();
-    const nextDoc = updater(mergedDoc, now);
-    await persistClientSettingsUpdate((current) => ({
-      ...current,
-      spacesCache: mergeSpacesDocuments(current.spacesCache, nextDoc, now),
-    }));
+    // Rebase on the latest persisted cache: `mergedDoc` is from the last render and misses
+    // edits committed since, such as a second toggle before re-render.
+    let nextDoc = mergedDoc;
+    await persistClientSettingsUpdate((current) => {
+      nextDoc = updater(mergeSpacesDocuments(current.spacesCache, mergedDoc, now), now);
+      return { ...current, spacesCache: nextDoc };
+    });
     const writableTargets = environmentStatuses
       .filter(
         (status) =>
@@ -288,19 +301,19 @@ export function useSpacesActions() {
     setActiveSpaceIdStore(next);
   };
 
-  const setEnvironmentSyncExcluded = async (
+  const setEnvironmentSyncEnabled = async (
     environmentId: EnvironmentId,
-    excluded: boolean,
+    enabled: boolean,
   ): Promise<void> => {
     await persistClientSettingsUpdate((current) => {
-      const next = excluded
-        ? current.spacesSyncExcludedEnvironmentIds.includes(environmentId)
-          ? current.spacesSyncExcludedEnvironmentIds
-          : [...current.spacesSyncExcludedEnvironmentIds, environmentId]
-        : current.spacesSyncExcludedEnvironmentIds.filter((id) => id !== environmentId);
+      const next = enabled
+        ? current.spacesSyncEnvironmentIds.includes(environmentId)
+          ? current.spacesSyncEnvironmentIds
+          : [...current.spacesSyncEnvironmentIds, environmentId]
+        : current.spacesSyncEnvironmentIds.filter((id) => id !== environmentId);
       return {
         ...current,
-        spacesSyncExcludedEnvironmentIds: next,
+        spacesSyncEnvironmentIds: next,
       };
     });
   };
@@ -314,6 +327,6 @@ export function useSpacesActions() {
     setProjectInSpace,
     setActiveSpaceId,
     cycleSpace,
-    setEnvironmentSyncExcluded,
+    setEnvironmentSyncEnabled,
   };
 }

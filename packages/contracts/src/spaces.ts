@@ -25,6 +25,8 @@ export const Space = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
   order: Schema.Number.pipe(Schema.withDecodingDefault(Effect.succeed(0))),
+  // Reordering has its own clock so it never overwrites a concurrent rename or theme change.
+  orderUpdatedAt: Schema.Number.pipe(Schema.withDecodingDefault(Effect.succeed(0))),
   includeNoProject: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   memberships: ForwardCompatibleArray(SpaceProjectMembership).pipe(
     Schema.withDecodingDefault(Effect.succeed([] as ReadonlyArray<SpaceProjectMembership>)),
@@ -56,14 +58,7 @@ export const DEFAULT_SPACES_DOCUMENT: SpacesDocument = {
 };
 
 function stableMetadataTieBreakKey(space: Space): string {
-  return JSON.stringify([
-    space.name,
-    space.icon,
-    space.color,
-    space.theme,
-    space.order,
-    space.includeNoProject,
-  ]);
+  return JSON.stringify([space.name, space.icon, space.color, space.theme, space.includeNoProject]);
 }
 
 function mergeSpaceMemberships(
@@ -104,13 +99,18 @@ function mergeTwoSpaces(left: Space, right: Space): Space {
     (right.updatedAt === left.updatedAt &&
       stableMetadataTieBreakKey(right) > stableMetadataTieBreakKey(left));
   const winner = pickRightMeta ? right : left;
+  const pickRightOrder =
+    right.orderUpdatedAt > left.orderUpdatedAt ||
+    (right.orderUpdatedAt === left.orderUpdatedAt && right.order < left.order);
+  const orderWinner = pickRightOrder ? right : left;
   return {
     id: left.id,
     name: winner.name,
     icon: winner.icon,
     color: winner.color,
     theme: winner.theme,
-    order: winner.order,
+    order: orderWinner.order,
+    orderUpdatedAt: orderWinner.orderUpdatedAt,
     includeNoProject: winner.includeNoProject,
     memberships: mergeSpaceMemberships(left.memberships, right.memberships),
     createdAt: Math.min(left.createdAt, right.createdAt),
@@ -159,12 +159,14 @@ export function mergeSpacesDocuments(
     }
     survivingSpaces.push(space);
   }
+  // Never truncate here: a dropped Space has no tombstone and would be lost for good once the
+  // merged document is written back. `SPACE_MAX_COUNT` is enforced when creating Spaces instead.
   survivingSpaces.sort(compareSpacesCanonical);
-  const cappedSpaces = survivingSpaces.slice(0, SPACE_MAX_COUNT);
+  const survivingIds = new Set(survivingSpaces.map((space) => space.id));
 
   const cutoff = now !== undefined ? now - SPACE_TOMBSTONE_TTL_MS : Number.NEGATIVE_INFINITY;
   const tombstones = [...tombstonesById.entries()]
-    .filter(([id, deletedAt]) => deletedAt >= cutoff && !cappedSpaces.some((s) => s.id === id))
+    .filter(([id, deletedAt]) => deletedAt >= cutoff && !survivingIds.has(id))
     .map(([id, deletedAt]): SpaceTombstone => ({ id, deletedAt }))
     .sort((a, b) =>
       b.deletedAt !== a.deletedAt ? b.deletedAt - a.deletedAt : a.id.localeCompare(b.id),
@@ -173,7 +175,7 @@ export function mergeSpacesDocuments(
     .sort((a, b) => a.id.localeCompare(b.id));
 
   return {
-    spaces: cappedSpaces,
+    spaces: survivingSpaces,
     tombstones,
   };
 }
@@ -199,6 +201,7 @@ export function spacesDocumentsEqual(left: SpacesDocument, right: SpacesDocument
       a.color !== b.color ||
       a.theme !== b.theme ||
       a.order !== b.order ||
+      a.orderUpdatedAt !== b.orderUpdatedAt ||
       a.includeNoProject !== b.includeNoProject ||
       a.createdAt !== b.createdAt ||
       a.updatedAt !== b.updatedAt ||

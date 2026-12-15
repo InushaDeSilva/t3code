@@ -24,6 +24,7 @@ function makeSpace(
     color: null,
     theme: null,
     order: 0,
+    orderUpdatedAt: 0,
     includeNoProject: false,
     memberships: [],
     createdAt: 100,
@@ -128,7 +129,27 @@ describe("mergeSpacesDocuments CRDT invariants", () => {
     expect(merged.tombstones).toEqual([{ id: "work", deletedAt: 500 }]);
   });
 
-  it("prunes expired tombstones when now is provided and enforces space caps", () => {
+  it("keeps a concurrent rename when another device reorders the same space", () => {
+    const renamed: SpacesDocument = {
+      spaces: [makeSpace({ id: "work", name: "Client work", order: 0, updatedAt: 300 })],
+      tombstones: [],
+    };
+    const reordered: SpacesDocument = {
+      spaces: [
+        makeSpace({ id: "work", name: "Work", order: 3, orderUpdatedAt: 400, updatedAt: 100 }),
+      ],
+      tombstones: [],
+    };
+    for (const merged of [
+      mergeSpacesDocuments(renamed, reordered),
+      mergeSpacesDocuments(reordered, renamed),
+    ]) {
+      expect(merged.spaces[0]?.name).toBe("Client work");
+      expect(merged.spaces[0]?.order).toBe(3);
+    }
+  });
+
+  it("prunes expired tombstones and never silently drops spaces past the creation cap", () => {
     const now = SPACE_TOMBSTONE_TTL_MS + 10_000;
     const doc: SpacesDocument = {
       spaces: Array.from({ length: SPACE_MAX_COUNT + 5 }, (_, index) =>
@@ -147,7 +168,7 @@ describe("mergeSpacesDocuments CRDT invariants", () => {
     };
 
     const merged = mergeSpacesDocuments(DEFAULT_SPACES_DOCUMENT, doc, now);
-    expect(merged.spaces).toHaveLength(SPACE_MAX_COUNT);
+    expect(merged.spaces).toHaveLength(SPACE_MAX_COUNT + 5);
     expect(merged.tombstones).toEqual([{ id: "fresh", deletedAt: now - 1_000 }]);
   });
 });
@@ -159,6 +180,6 @@ describe("Spaces schema backward compatibility", () => {
 
     const clientDecoded = decodeClientSettings({});
     expect(clientDecoded.spacesCache).toEqual(DEFAULT_SPACES_DOCUMENT);
-    expect(clientDecoded.spacesSyncExcludedEnvironmentIds).toEqual([]);
+    expect(clientDecoded.spacesSyncEnvironmentIds).toEqual([]);
   });
 });

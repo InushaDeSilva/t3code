@@ -225,6 +225,7 @@ export function createSpace(
     color: input.color ?? null,
     theme: input.theme ?? null,
     order: maxOrder + 1,
+    orderUpdatedAt: now,
     includeNoProject: input.includeNoProject ?? false,
     memberships,
     createdAt: now,
@@ -292,7 +293,7 @@ export function reorderSpaces(
     return {
       ...space,
       order: nextOrder,
-      updatedAt: Math.max(now, space.updatedAt + 1),
+      orderUpdatedAt: Math.max(now, space.orderUpdatedAt + 1),
     };
   });
   if (!changed) return doc;
