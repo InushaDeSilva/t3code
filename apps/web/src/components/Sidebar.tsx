@@ -85,6 +85,8 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
+  lazy,
+  Suspense,
   useState,
   useSyncExternalStore,
   type CSSProperties,
@@ -1334,6 +1336,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const target = entry?.targetProject ?? group;
     void handleNewThread(scopeProjectRef(target.environmentId, target.id));
   });
+  const [branchProject, setBranchProject] = useState<SidebarProjectSnapshot | null>(null);
   const handleProjectFolderContextMenu = useStableCallback(
     (
       group: SidebarProjectSnapshot,
@@ -1347,6 +1350,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           api.contextMenu.show(
             [
               { id: "new-thread", label: gt`New thread` },
+              { id: "branch-activity", label: gt`Branch activity` },
               { id: "copy-path", label: gt`Copy path` },
               ...(canPinProject(group)
                 ? [
@@ -1365,6 +1369,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         switch (clicked.value) {
           case "new-thread":
             startThreadInProjectFolder(group);
+            return;
+          case "branch-activity":
+            if (isMobile) setOpenMobile(false);
+            setBranchProject(group);
             return;
           case "copy-path":
             copyPathToClipboard(group.workspaceRoot, { path: group.workspaceRoot });
@@ -3580,6 +3588,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
+      {branchProject && (
+        <Suspense fallback={null}>
+          <BranchActivityDialog
+            environmentId={branchProject.environmentId}
+            cwd={branchProject.workspaceRoot}
+            projectId={branchProject.id}
+            onClose={() => setBranchProject(null)}
+          />
+        </Suspense>
+      )}
       <SidebarContent
         ref={sidebarContentRef}
         className={cn(
@@ -4271,3 +4289,5 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     </SidebarFolderDrop>
   );
 }
+
+const BranchActivityDialog = lazy(() => import("./BranchActivityDialog"));

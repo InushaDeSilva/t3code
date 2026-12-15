@@ -8,6 +8,8 @@ import * as Path from "effect/Path";
 import {
   VcsRepositoryDetectionError,
   VcsUnsupportedOperationError,
+  type BranchActivity,
+  type BranchActivityInput,
   type ReviewBranchCommitsInput,
   type ReviewBranchCommitsResult,
   type ReviewDiffFileContentsInput,
@@ -17,12 +19,16 @@ import {
   type ReviewDiffPreviewResult,
 } from "@t3tools/contracts";
 
+import { RepositoryIdentityResolver } from "../project/RepositoryIdentityResolver.ts";
+import { readBranchActivity } from "./BranchActivity.ts";
+import * as SqlClient from "effect/sql/SqlClient";
 import * as ServerConfig from "../config.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as KnownWorkspaces from "../workspace/KnownWorkspaces.ts";
 
 const WORKSPACE_BOUND_SUBJECTS = {
+  "ReviewService.branchActivity": "branch activity",
   "ReviewService.getBranchCommits": "commit list",
   "ReviewService.getDiffPreview": "diff preview",
   "ReviewService.getDiffFileContents": "diff file contents",
@@ -31,6 +37,9 @@ const WORKSPACE_BOUND_SUBJECTS = {
 export class ReviewService extends Context.Service<
   ReviewService,
   {
+    readonly branchActivity: (
+      input: BranchActivityInput,
+    ) => Effect.Effect<BranchActivity, ReviewDiffPreviewError>;
     readonly getBranchCommits: (
       input: ReviewBranchCommitsInput,
     ) => Effect.Effect<ReviewBranchCommitsResult, ReviewDiffPreviewError>;
@@ -45,11 +54,13 @@ export class ReviewService extends Context.Service<
 
 /** @public */
 export const make = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
   const config = yield* ServerConfig.ServerConfig;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const vcsRegistry = yield* VcsDriverRegistry.VcsDriverRegistry;
   const git = yield* GitVcsDriver.GitVcsDriver;
+  const identities = yield* RepositoryIdentityResolver;
   const knownWorkspaces = yield* KnownWorkspaces.KnownWorkspaces;
 
   const canonicalizePath = (value: string) => {
@@ -91,6 +102,20 @@ export const make = Effect.gen(function* () {
       cwd,
       detail: `Review ${WORKSPACE_BOUND_SUBJECTS[operation]} cwd must stay within the configured workspace root.`,
     });
+  });
+
+  const branchActivity: ReviewService["Service"]["branchActivity"] = Effect.fn(
+    "ReviewService.getBranchActivity",
+  )(function* (input) {
+    yield* assertWorkspaceBoundCwd("ReviewService.branchActivity", input.cwd);
+    const activity = yield* readBranchActivity(input, (path) =>
+      assertWorkspaceBoundCwd("ReviewService.branchActivity", path).pipe(Effect.isSuccess),
+    ).pipe(
+      Effect.provideService(GitVcsDriver.GitVcsDriver, git),
+      Effect.provideService(SqlClient.SqlClient, sql),
+    );
+    const identity = yield* identities.resolve(input.cwd);
+    return { ...activity, repositoryKey: identity?.canonicalKey ?? null };
   });
 
   const getBranchCommits: ReviewService["Service"]["getBranchCommits"] = Effect.fn(
@@ -145,6 +170,7 @@ export const make = Effect.gen(function* () {
   });
 
   return ReviewService.of({
+    branchActivity,
     getBranchCommits,
     getDiffPreview,
     getDiffFileContents,

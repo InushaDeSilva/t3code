@@ -1151,6 +1151,7 @@ export const layerWsRpcTestDefaults = Layer.mergeAll(
   Layer.succeed(
     ReviewService.ReviewService,
     ReviewService.ReviewService.of({
+      branchActivity: unusedMethod,
       getBranchCommits: unusedMethod,
       getDiffPreview: unusedMethod,
       getDiffFileContents: unusedMethod,

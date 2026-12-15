@@ -173,11 +173,16 @@ export function useQuietThreadShell(ref: ScopedThreadRef | null): EnvironmentThr
 }
 
 /** Every thread shell, held through streaming ticks and recorded opens unless `live` is set. */
-export function useQuietThreadShells(live = false): ReadonlyArray<EnvironmentThreadShell> {
+export function useQuietThreadShells(
+  live = false,
+  enabled = true,
+): ReadonlyArray<EnvironmentThreadShell> {
   return useAtomValue(
-    live
-      ? environmentThreadShells.visibleThreadShellsAtom
-      : environmentThreadShells.quietThreadShellsAtom,
+    !enabled
+      ? EMPTY_THREAD_SHELLS_ATOM
+      : live
+        ? environmentThreadShells.visibleThreadShellsAtom
+        : environmentThreadShells.quietThreadShellsAtom,
   );
 }
 

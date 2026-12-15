@@ -188,6 +188,11 @@ export function createReviewEnvironmentAtoms<R, E>(
     });
   };
   return {
+    branchActivity: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:review:branch-activity",
+      tag: WS_METHODS.reviewBranchActivity,
+      staleTimeMs: 10_000,
+    }),
     branchCommits: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:review:branch-commits",
       tag: WS_METHODS.reviewGetBranchCommits,
