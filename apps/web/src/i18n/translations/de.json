@@ -23659,7 +23659,6 @@
   "017b025f6639d642": "Kein Upstream",
   "f91c5e3a0496125a": "Nicht zusammengeführt",
   "4e9df48fc457d476": "Keine passenden Branches",
-  "00a445627122014e": "Commit-Verlauf",
   "47eeccd768b2210e": ["Basis · ", ["branch"]],
   "cda7cd447529be54": "Kein Standardbranch",
   "030d468de40dfd47": "Branch-Aktivität",
@@ -23669,8 +23668,15 @@
   "2fb89775b6a1f467": "Noch keine Commits",
   "5fe516ee23871e21": "Nur die letzten Aktivitäten werden angezeigt. Wähle einen Branch für seinen Verlauf aus.",
   "d679d9b6acfd2a65": "Branch-Aktivität",
-  "f70057a44180d938": "Agentendetails anzeigen",
   "52b068891778b80c": [["model"], " (angefordert)"],
-  "138add5dfdec7044": "Agentendetails anzeigen",
-  "e52072f397cbc9b8": "Commits mit T3-Threads auf jedem Rechner abgleichen, um Konto und Modell anzuzeigen. Diese Einstellung gilt nur auf diesem Gerät."
+  "aad4011d9e235733": "Personen + Agenten",
+  "9322350663ff1535": "Personen",
+  "2e1acc19b9b85fb2": "Commit-Zuordnung",
+  "b4949a7024aeaef2": "Beide",
+  "6acb5afcb710edda": "Alle Branches",
+  "e50b68de6a4ca0b4": "Commit-Verlauf ausklappen",
+  "8e2ba9d06ab5ccdc": "Commit-Verlauf komprimieren",
+  "832bb49782821898": [["count"], " Commits"],
+  "132be513bd046f3e": "Mit „Personen“ wird nicht nach Threads gesucht. „Agenten“ zeigt bei fehlender Zuordnung den Git-Autor. Die Auswahl gilt für dieses Gerät.",
+  "a06a6f202f5ed5a3": "Lokale Änderungen"
 }

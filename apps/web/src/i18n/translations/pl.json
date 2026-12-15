@@ -25277,7 +25277,6 @@
   "017b025f6639d642": "Brak śledzonej gałęzi",
   "f91c5e3a0496125a": "Niescalone",
   "4e9df48fc457d476": "Brak pasujących gałęzi",
-  "00a445627122014e": "Historia commitów",
   "47eeccd768b2210e": ["Baza · ", ["branch"]],
   "cda7cd447529be54": "Brak domyślnej gałęzi",
   "030d468de40dfd47": "Aktywność gałęzi",
@@ -25287,8 +25286,15 @@
   "2fb89775b6a1f467": "Brak commitów",
   "5fe516ee23871e21": "Widać tylko ostatnią aktywność. Wybierz gałąź, aby zobaczyć jej historię.",
   "d679d9b6acfd2a65": "Aktywność gałęzi",
-  "f70057a44180d938": "Pokaż szczegóły agenta",
   "52b068891778b80c": [["model"], " (żądany)"],
-  "138add5dfdec7044": "Pokaż szczegóły agenta",
-  "e52072f397cbc9b8": "Powiąż commity z wątkami T3 na każdym komputerze, aby wyświetlić konto i model. Ustawienie jest zapisywane tylko na tym urządzeniu."
+  "aad4011d9e235733": "Osoby + agenci",
+  "9322350663ff1535": "Osoby",
+  "2e1acc19b9b85fb2": "Autorstwo commitów",
+  "b4949a7024aeaef2": "Oba",
+  "6acb5afcb710edda": "Wszystkie gałęzie",
+  "e50b68de6a4ca0b4": "Rozwiń historię commitów",
+  "8e2ba9d06ab5ccdc": "Zwiń historię commitów",
+  "832bb49782821898": ["Commity: ", ["count"]],
+  "132be513bd046f3e": "Wybierz Osoby, aby pominąć wyszukiwanie wątków. Opcja Agenci pokazuje autora Git, gdy nie ma pasującego wątku. Wybór jest zapisywany na tym urządzeniu.",
+  "a06a6f202f5ed5a3": "Zmiany lokalne"
 }

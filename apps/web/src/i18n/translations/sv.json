@@ -23425,7 +23425,6 @@
   "017b025f6639d642": "Ingen uppströmsgren",
   "f91c5e3a0496125a": "Ej sammanslagna",
   "4e9df48fc457d476": "Inga matchande grenar",
-  "00a445627122014e": "Commithistorik",
   "47eeccd768b2210e": ["Bas · ", ["branch"]],
   "cda7cd447529be54": "Ingen standardgren",
   "030d468de40dfd47": "Grenaktivitet",
@@ -23435,8 +23434,15 @@
   "2fb89775b6a1f467": "Inga commits ännu",
   "5fe516ee23871e21": "Endast den senaste aktiviteten visas. Välj en gren för att se dess historik.",
   "d679d9b6acfd2a65": "Grenaktivitet",
-  "f70057a44180d938": "Visa agentinformation",
   "52b068891778b80c": [["model"], " (begärd)"],
-  "138add5dfdec7044": "Visa agentinformation",
-  "e52072f397cbc9b8": "Matcha incheckningar med T3-trådar på varje dator för att visa konto och modell. Inställningen sparas bara på den här enheten."
+  "aad4011d9e235733": "Personer + agenter",
+  "9322350663ff1535": "Personer",
+  "2e1acc19b9b85fb2": "Upphov till commits",
+  "b4949a7024aeaef2": "Båda",
+  "6acb5afcb710edda": "Alla grenar",
+  "e50b68de6a4ca0b4": "Visa hela commit-historiken",
+  "8e2ba9d06ab5ccdc": "Komprimera commit-historiken",
+  "832bb49782821898": [["count"], " commits"],
+  "132be513bd046f3e": "Välj Personer för att hoppa över trådsökningen. Agenter visar Git-författaren om ingen tråd matchar. Valet sparas på den här enheten.",
+  "a06a6f202f5ed5a3": "Lokala ändringar"
 }

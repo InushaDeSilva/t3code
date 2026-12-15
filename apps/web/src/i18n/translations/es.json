@@ -23588,7 +23588,6 @@
   "017b025f6639d642": "Sin rama de seguimiento",
   "f91c5e3a0496125a": "Sin fusionar",
   "4e9df48fc457d476": "No hay ramas que coincidan",
-  "00a445627122014e": "Historial de commits",
   "47eeccd768b2210e": ["Base · ", ["branch"]],
   "cda7cd447529be54": "Sin rama predeterminada",
   "030d468de40dfd47": "Actividad de ramas",
@@ -23598,8 +23597,15 @@
   "2fb89775b6a1f467": "Aún no hay commits",
   "5fe516ee23871e21": "Solo se muestra la actividad reciente. Selecciona una rama para ver su historial.",
   "d679d9b6acfd2a65": "Actividad de ramas",
-  "f70057a44180d938": "Mostrar detalles del agente",
   "52b068891778b80c": [["model"], " (solicitado)"],
-  "138add5dfdec7044": "Mostrar detalles del agente",
-  "e52072f397cbc9b8": "Vincula commits con hilos de T3 en cada equipo para mostrar la cuenta y el modelo. Este ajuste se guarda solo en este dispositivo."
+  "aad4011d9e235733": "Personas + agentes",
+  "9322350663ff1535": "Personas",
+  "2e1acc19b9b85fb2": "Autoría del commit",
+  "b4949a7024aeaef2": "Ambos",
+  "6acb5afcb710edda": "Todas las ramas",
+  "e50b68de6a4ca0b4": "Expandir historial de commits",
+  "8e2ba9d06ab5ccdc": "Compactar historial de commits",
+  "832bb49782821898": [["count"], " commits"],
+  "132be513bd046f3e": "Elige Personas para omitir la búsqueda de hilos. Agentes muestra el autor de Git si no hay coincidencias. La selección se guarda en este dispositivo.",
+  "a06a6f202f5ed5a3": "Cambios locales"
 }

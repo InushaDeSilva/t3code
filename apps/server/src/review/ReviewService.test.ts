@@ -15,6 +15,7 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as KnownWorkspaces from "../workspace/KnownWorkspaces.ts";
+import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
 import * as ReviewService from "./ReviewService.ts";
 
 function layer(input: {
@@ -87,6 +88,7 @@ function layer(input: {
     Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
   );
   return ReviewService.layer.pipe(
+    Layer.provide(RepositoryIdentityResolver.layer),
     Layer.provide(KnownWorkspaces.layer),
     Layer.provideMerge(
       Layer.effectDiscard(

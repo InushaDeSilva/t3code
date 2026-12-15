@@ -23597,7 +23597,6 @@
   "017b025f6639d642": "Sem upstream",
   "f91c5e3a0496125a": "Não mescladas",
   "4e9df48fc457d476": "Nenhuma branch encontrada",
-  "00a445627122014e": "Histórico de commits",
   "47eeccd768b2210e": ["Base · ", ["branch"]],
   "cda7cd447529be54": "Sem branch padrão",
   "030d468de40dfd47": "Atividade das branches",
@@ -23607,8 +23606,15 @@
   "2fb89775b6a1f467": "Ainda não há commits",
   "5fe516ee23871e21": "Apenas a atividade recente é exibida. Selecione uma branch para ver o histórico dela.",
   "d679d9b6acfd2a65": "Atividade das branches",
-  "f70057a44180d938": "Mostrar detalhes do agente",
   "52b068891778b80c": [["model"], " (solicitado)"],
-  "138add5dfdec7044": "Mostrar detalhes do agente",
-  "e52072f397cbc9b8": "Associe commits a conversas do T3 em cada máquina para mostrar a conta e o modelo. Esta configuração fica apenas neste dispositivo."
+  "aad4011d9e235733": "Pessoas + agentes",
+  "9322350663ff1535": "Pessoas",
+  "2e1acc19b9b85fb2": "Autoria dos commits",
+  "b4949a7024aeaef2": "Ambos",
+  "6acb5afcb710edda": "Todas as branches",
+  "e50b68de6a4ca0b4": "Expandir histórico de commits",
+  "8e2ba9d06ab5ccdc": "Compactar histórico de commits",
+  "832bb49782821898": [["count"], " commits"],
+  "132be513bd046f3e": "Escolha Pessoas para ignorar a busca de conversas. Agentes mostra o autor do Git quando não há correspondência. A escolha fica salva neste dispositivo.",
+  "a06a6f202f5ed5a3": "Alterações locais"
 }

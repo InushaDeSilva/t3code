@@ -1371,6 +1371,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             startThreadInProjectFolder(group);
             return;
           case "branch-activity":
+            if (isMobile) setOpenMobile(false);
             setBranchProject(group);
             return;
           case "copy-path":

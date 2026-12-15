@@ -19,6 +19,7 @@ import {
   type ReviewDiffPreviewResult,
 } from "@t3tools/contracts";
 
+import { RepositoryIdentityResolver } from "../project/RepositoryIdentityResolver.ts";
 import { readBranchActivity } from "./BranchActivity.ts";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as ServerConfig from "../config.ts";
@@ -59,6 +60,7 @@ export const make = Effect.gen(function* () {
   const path = yield* Path.Path;
   const vcsRegistry = yield* VcsDriverRegistry.VcsDriverRegistry;
   const git = yield* GitVcsDriver.GitVcsDriver;
+  const identities = yield* RepositoryIdentityResolver;
   const knownWorkspaces = yield* KnownWorkspaces.KnownWorkspaces;
 
   const canonicalizePath = (value: string) => {
@@ -106,12 +108,14 @@ export const make = Effect.gen(function* () {
     "ReviewService.getBranchActivity",
   )(function* (input) {
     yield* assertWorkspaceBoundCwd("ReviewService.branchActivity", input.cwd);
-    return yield* readBranchActivity(input, (path) =>
+    const activity = yield* readBranchActivity(input, (path) =>
       assertWorkspaceBoundCwd("ReviewService.branchActivity", path).pipe(Effect.isSuccess),
     ).pipe(
       Effect.provideService(GitVcsDriver.GitVcsDriver, git),
       Effect.provideService(SqlClient.SqlClient, sql),
     );
+    const identity = yield* identities.resolve(input.cwd);
+    return { ...activity, repositoryKey: identity?.canonicalKey ?? null };
   });
 
   const getBranchCommits: ReviewService["Service"]["getBranchCommits"] = Effect.fn(

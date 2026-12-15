@@ -94,17 +94,28 @@ export const readBranchActivity = Effect.fn("ReviewService.branchActivity")(func
       timeoutMs: 15_000,
       ...options,
     });
-  const [branches, checkouts] = yield* Effect.all(
+  // Taking the first N merged refs under the same total ordering covers
+  // every merged member of the first N refs, even with tied commit dates.
+  const refWindow = ["--sort=refname", "--sort=-committerdate", `--count=${MAX_REFS + 1}`];
+  const [branches, checkouts, defaults] = yield* Effect.all(
     [
       run([
         "for-each-ref",
-        "--sort=-committerdate",
-        `--count=${MAX_REFS + 1}`,
+        ...refWindow,
         "--format=%(refname)%00%(objectname)%00%(upstream)%00%(symref)",
         "refs/heads",
         "refs/remotes",
       ]),
       run(["worktree", "list", "--porcelain", "-z"]),
+      run([
+        "for-each-ref",
+        "--format=%(refname)%00%(objectname)%00%(symref)",
+        "refs/remotes/*/HEAD",
+        "refs/remotes/origin/[m]ain",
+        "refs/remotes/origin/[m]aster",
+        "refs/heads/[m]ain",
+        "refs/heads/[m]aster",
+      ]),
     ],
     { concurrency: 2 },
   );
@@ -116,18 +127,24 @@ export const readBranchActivity = Effect.fn("ReviewService.branchActivity")(func
     ref && sha && !symref ? [{ ref, sha, upstream: upstream || null }] : [],
   );
   const tips = branchRefs.slice(0, MAX_REFS);
-  const defaultRemote =
-    records.find(([ref]) => ref === "refs/remotes/origin/HEAD")?.[3] ??
-    records.find(([, , , symref]) => symref)?.[3];
-  const baseRef = [
-    defaultRemote,
-    "refs/remotes/origin/main",
-    "refs/remotes/origin/master",
-    "refs/heads/main",
-    "refs/heads/master",
-  ]
-    .map((name) => tips.find((tip) => tip.ref === name))
-    .find((tip) => tip !== undefined);
+  // A symbolic remote HEAD supplies both the advertised name and its SHA,
+  // even when the default branch is older than the entire display window.
+  const candidates = new Map(
+    defaults.stdout
+      .trimEnd()
+      .split("\n")
+      .flatMap((line) => {
+        const [ref, sha, symref] = line.split("\0");
+        return ref && sha ? [[ref, { ref: symref || ref, sha }] as const] : [];
+      }),
+  );
+  const baseRef =
+    candidates.get("refs/remotes/origin/HEAD") ??
+    [...candidates].find(([name, tip]) => name.endsWith("/HEAD") && tip.ref !== name)?.[1] ??
+    candidates.get("refs/remotes/origin/main") ??
+    candidates.get("refs/remotes/origin/master") ??
+    candidates.get("refs/heads/main") ??
+    candidates.get("refs/heads/master");
   const trees = checkouts.stdout.split("\0\0").flatMap((record) => {
     const [header, ...fields] = record.split("\0");
     if (!header?.startsWith("worktree ") || fields.includes("bare")) return [];
@@ -153,6 +170,7 @@ export const readBranchActivity = Effect.fn("ReviewService.branchActivity")(func
       baseRef
         ? run([
             "for-each-ref",
+            ...refWindow,
             `--merged=${baseRef.sha}`,
             "--format=%(objectname)",
             "refs/heads",

@@ -74,6 +74,7 @@ export function commitGraph(
   const positions = new Map(commits.map((commit, i) => [commit.sha, i]));
   const edges = commits.flatMap((commit, i) =>
     commit.parents.map((sha, index) => ({
+      parentIndex: index,
       from: i,
       to: positions.get(sha) ?? commits.length,
       lane: nodes[i]!.lane,
@@ -82,4 +83,81 @@ export function commitGraph(
     })),
   );
   return { nodes, edges, colors, width: lanes.length };
+}
+
+// Fold only uninterrupted first-parent runs. Preserve every junction, named tip,
+// checkout and attribution so that collapsing cannot hide a branch or its work.
+export function historyRows(data: BranchActivity, compact: boolean) {
+  function byCommit<T extends { sha: string }>(entries: readonly T[]) {
+    const index = new Map<string, T[]>();
+    for (const entry of entries) {
+      const group = index.get(entry.sha);
+      if (group) group.push(entry);
+      else index.set(entry.sha, [entry]);
+    }
+    return index;
+  }
+  const tips = byCommit(data.refs);
+  const changes = byCommit(
+    data.worktrees.filter((tree) => !tree.changes || Object.values(tree.changes).some(Boolean)),
+  );
+  const children = new Map<string, number>();
+  for (const commit of data.commits) {
+    for (const parent of commit.parents) children.set(parent, (children.get(parent) ?? 0) + 1);
+  }
+  const foldable = (commit: BranchActivity["commits"][number]) =>
+    !tips.has(commit.sha) &&
+    !changes.has(commit.sha) &&
+    !commit.agent &&
+    commit.parents.length === 1 &&
+    children.get(commit.sha) === 1;
+  const rows = [];
+  for (let i = 0; i < data.commits.length; i++) {
+    const commit = data.commits[i]!;
+    let last = i;
+    if (compact && foldable(commit)) {
+      while (
+        last + 1 < data.commits.length &&
+        data.commits[last]!.parents[0] === data.commits[last + 1]!.sha &&
+        foldable(data.commits[last + 1]!)
+      )
+        last++;
+    }
+    const count = last - i + 1;
+    const folded = count >= 4;
+    rows.push({
+      commit: folded ? { ...commit, parents: data.commits[last]!.parents } : commit,
+      folded: folded ? count : 0,
+      tips: tips.get(commit.sha) ?? [],
+      changes: changes.get(commit.sha) ?? [],
+    });
+    if (folded) i = last;
+  }
+  return rows;
+}
+
+export function positionHistory(
+  rows: ReturnType<typeof historyRows>,
+  selected: BranchActivity["refs"][number] | undefined,
+  showAgents: boolean,
+  mobile: boolean,
+) {
+  // The card header connects to the working copy, or directly to a clean tip.
+  // Keep the commit and its outgoing edges below any uncommitted work.
+  let height = 0;
+  const positions = rows.map(({ commit, tips, changes, folded }) => {
+    const tip =
+      tips.find((t) => t === selected) ??
+      tips.find((t) => changes.some((tree) => tree.ref === t.ref)) ??
+      tips[0];
+    const agent = showAgents ? commit.agent : null;
+    const top = height;
+    const branchY = top + 24;
+    const workY = branchY + (mobile && tip ? 34 : 0);
+    const commitY = workY + (changes.length ? 40 : 0);
+    const cardHeight = tip && !mobile && (agent || tips.length > 1) ? 78 : 48;
+    height += folded ? 40 : Math.max(cardHeight, commitY - top + 40);
+    return { branchY, workY, commitY, tip, agent };
+  });
+  return { positions, height };
 }

@@ -59,6 +59,7 @@ export const BranchActivityInput = Schema.Struct({
 export type BranchActivityInput = typeof BranchActivityInput.Type;
 
 export const BranchActivity = Schema.Struct({
+  repositoryKey: Schema.optionalKey(Schema.NullOr(Schema.String)),
   base: Schema.NullOr(Schema.String),
   refs: Schema.Array(
     Schema.Struct({

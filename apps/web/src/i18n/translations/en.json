@@ -23284,7 +23284,6 @@
   "017b025f6639d642": "No upstream",
   "f91c5e3a0496125a": "Unmerged",
   "4e9df48fc457d476": "No matching branches",
-  "00a445627122014e": "Commit history",
   "47eeccd768b2210e": ["Base · ", ["branch"]],
   "cda7cd447529be54": "No default branch",
   "030d468de40dfd47": "Branch activity",
@@ -23294,8 +23293,15 @@
   "2fb89775b6a1f467": "No commits yet",
   "5fe516ee23871e21": "Showing recent activity only. Select a branch to focus its history.",
   "d679d9b6acfd2a65": "Branch activity",
-  "f70057a44180d938": "Show agent details",
   "52b068891778b80c": [["model"], " (requested)"],
-  "138add5dfdec7044": "Show agent details",
-  "e52072f397cbc9b8": "Match commits to T3 threads on each machine to show the account and model. This setting stays on this device."
+  "aad4011d9e235733": "People + agents",
+  "9322350663ff1535": "People",
+  "2e1acc19b9b85fb2": "Commit attribution",
+  "b4949a7024aeaef2": "Both",
+  "6acb5afcb710edda": "All branches",
+  "e50b68de6a4ca0b4": "Expand commit history",
+  "8e2ba9d06ab5ccdc": "Compact commit history",
+  "832bb49782821898": [["count"], " commits"],
+  "132be513bd046f3e": "Choose People to skip thread lookup. Agents falls back to the Git author for unmatched commits. This choice stays on this device.",
+  "a06a6f202f5ed5a3": "Working changes"
 }
