@@ -91,9 +91,9 @@ export default function BranchActivityDialog(
   const navigate = useNavigate();
   const local = projects.filter((p) => p.environmentId === props.environmentId);
   const owner = local.find((p) => p.id === (props.projectId ?? thread?.projectId));
-  const atRoot = local.find(
-    (p) => p.workspaceRoot === props.cwd || p.repositoryIdentity?.rootPath === props.cwd,
-  );
+  const atRoot =
+    local.find((p) => p.workspaceRoot === props.cwd) ??
+    local.find((p) => p.repositoryIdentity?.rootPath === props.cwd);
   const readFiles = useEnvironmentScope(props.environmentId, AuthFilesystemReadScope);
   const readThreads = useEnvironmentScope(props.environmentId, AuthOrchestrationReadScope);
   // Pinned folders and linked worktrees may belong to another repository.
